@@ -5,5 +5,5 @@
   "compatibility_date": "2026-12-07",
   "compatibility_flags": ["nodejs_compat"],
   "vars": { "ACCOUNT_ID": "a1e2cf857e6d98ea25b6a3c6c70db18b" },
-  "artifacts": [{ "binding": "ARTIFACTS", "namespace": "default" }]
+  "artifacts": [{ "binding": "ARTIFACTS", "namespace": "default" }],
 }

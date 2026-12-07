@@ -83,7 +83,8 @@ export class MemoryFS {
 
   private requireDir(path: string) {
     const entry = this.requireEntry(path);
-    if (entry.kind !== "dir") throw Object.assign(new Error(`ENOTDIR: ${path}`), { code: "ENOTDIR" });
+    if (entry.kind !== "dir")
+      throw Object.assign(new Error(`ENOTDIR: ${path}`), { code: "ENOTDIR" });
     return entry;
   }
 
@@ -119,7 +120,8 @@ export class MemoryFS {
 
   async readFile(path: string, options?: string | { encoding?: string }) {
     const entry = this.requireEntry(path);
-    if (entry.kind !== "file") throw Object.assign(new Error(`EISDIR: ${path}`), { code: "EISDIR" });
+    if (entry.kind !== "file")
+      throw Object.assign(new Error(`EISDIR: ${path}`), { code: "EISDIR" });
     const encoding = typeof options === "string" ? options : options?.encoding;
     return encoding ? this.decoder.decode(entry.data) : entry.data;
   }
@@ -131,7 +133,8 @@ export class MemoryFS {
   async unlink(path: string) {
     const target = this.normalize(path);
     const entry = this.requireEntry(target);
-    if (entry.kind !== "file") throw Object.assign(new Error(`EISDIR: ${path}`), { code: "EISDIR" });
+    if (entry.kind !== "file")
+      throw Object.assign(new Error(`EISDIR: ${path}`), { code: "EISDIR" });
     this.entries.delete(target);
     this.requireDir(this.parent(target)).children.delete(this.basename(target));
   }
@@ -139,7 +142,8 @@ export class MemoryFS {
   async rmdir(path: string) {
     const target = this.normalize(path);
     const entry = this.requireDir(target);
-    if (entry.children.size > 0) throw Object.assign(new Error(`ENOTEMPTY: ${path}`), { code: "ENOTEMPTY" });
+    if (entry.children.size > 0)
+      throw Object.assign(new Error(`ENOTEMPTY: ${path}`), { code: "ENOTEMPTY" });
     this.entries.delete(target);
     this.requireDir(this.parent(target)).children.delete(this.basename(target));
   }

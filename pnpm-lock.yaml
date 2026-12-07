@@ -1,0 +1,41 @@
+lockfileVersion: "9.0"
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+  .:
+    devDependencies:
+      prettier:
+        specifier: ^3.6.0
+        version: 3.10.2
+      typescript:
+        specifier: ^5.9.0
+        version: 5.9.3
+
+  packages/kit: {}
+
+  packages/steward: {}
+
+packages:
+  prettier@3.10.2:
+    resolution:
+      {
+        integrity: sha512-VQGIFOC0JNYLvfT57+Tre9wvgpc1Njx0JcnTDwRD6IFQGPTfPMghvi2A7gSwa/I0emKTK4KpBIN4mWYHyCDNDQ==,
+      }
+    engines: { node: ">=14" }
+    hasBin: true
+
+  typescript@5.9.3:
+    resolution:
+      {
+        integrity: sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw==,
+      }
+    engines: { node: ">=14.17" }
+    hasBin: true
+
+snapshots:
+  prettier@3.10.2: {}
+
+  typescript@5.9.3: {}

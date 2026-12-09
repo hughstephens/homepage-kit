@@ -9,17 +9,26 @@ const defaultHandler: ExportedHandler<StewardEnv> = {
   },
 };
 
-export default new OAuthProvider<StewardEnv>({
-  apiRoute: "/mcp",
-  apiHandler: {
-    fetch: (request, env, ctx) => createMcpHandler(() => createServer(env))(request, env, ctx),
+function createProvider(origin: string) {
+  return new OAuthProvider<StewardEnv>({
+    apiRoute: "/mcp",
+    apiHandler: {
+      fetch: (request, env, ctx) => createMcpHandler(() => createServer(env))(request, env, ctx),
+    },
+    defaultHandler,
+    authorizeEndpoint: "/authorize",
+    tokenEndpoint: "/token",
+    clientRegistrationEndpoint: "/register",
+    resourceMetadata: { resource: `${origin}/mcp`, resource_name: "Your site" },
+  });
+}
+
+// The resource URL needs env.ORIGIN, which only exists per request; it is fixed per deployment.
+let provider: OAuthProvider<StewardEnv> | undefined;
+
+export default {
+  fetch(request, env, ctx) {
+    provider ??= createProvider(env.ORIGIN);
+    return provider.fetch(request, env, ctx);
   },
-  defaultHandler,
-  authorizeEndpoint: "/authorize",
-  tokenEndpoint: "/token",
-  clientRegistrationEndpoint: "/register",
-  resourceMetadata: {
-    resource: "https://spike-steward.hughstephens.workers.dev/mcp",
-    resource_name: "Your site",
-  },
-});
+} satisfies ExportedHandler<StewardEnv>;

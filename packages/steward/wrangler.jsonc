@@ -1,0 +1,26 @@
+// Demo steward. It replaces the spike 3 Worker, keeping its name, KV and passkeys,
+// so the connector already added in Claude keeps working. It looks after the
+// spike-build-api site until the step 5 demo site exists.
+{
+  "name": "spike-steward",
+  "main": "src/index.ts",
+  "account_id": "a1e2cf857e6d98ea25b6a3c6c70db18b",
+  "compatibility_date": "2026-12-09",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true, "traces": { "enabled": true } },
+  "vars": {
+    "ORIGIN": "https://spike-steward.hughstephens.workers.dev",
+    "RP_ID": "spike-steward.hughstephens.workers.dev",
+    "ACCOUNT_ID": "a1e2cf857e6d98ea25b6a3c6c70db18b",
+    "SITE_REPO": "spike-build-api",
+    "SITE_WORKER": "spike-build-api",
+    "SITE_WORKER_TAG": "a6c80e4d42c04456b403ddd6255846d0",
+    "SITE_URL": "https://spike-build-api.hughstephens.workers.dev",
+    "WORKERS_DEV_SUBDOMAIN": "hughstephens",
+  },
+  "secrets": { "required": ["SETUP_CODE", "CF_API_TOKEN"] },
+  "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "5f11b0b6f68b440aa7e0240c378b2478" }],
+  "artifacts": [{ "binding": "ARTIFACTS", "namespace": "default" }],
+}

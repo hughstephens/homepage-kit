@@ -124,6 +124,7 @@ export function layout(
 <meta name="viewport" content="width=device-width,initial-scale=1">
 ${headTags(content, opts.path, opts.seo)}
 ${(opts.jsonLd ?? []).map((j) => `<script type="application/ld+json">${JSON.stringify(j).replace(/</g, "\\u003c")}</script>`).join("\n")}
+<link rel="icon" href="/favicon.svg">
 <link rel="alternate" type="application/rss+xml" title="${esc(site.name)}" href="/rss.xml">
 <style>:root{--bg:${t.background};--text:${t.text};--accent:${t.accent};--font-body:${t.font_body};--font-heading:${t.font_heading}}
 ${BASE_CSS}</style>

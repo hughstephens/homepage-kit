@@ -1,0 +1,9 @@
+title: About
+description: Who I am and how to get in touch.
+sections:
+  - type: text
+    heading: About me
+    body: |
+      A few paragraphs about you.
+
+      To get in touch, email [hello@example.com](mailto:hello@example.com).

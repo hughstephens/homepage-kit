@@ -44,7 +44,10 @@ const json = (s: z.ZodType) => z.toJSONSchema(s, { io: "input", unrepresentable:
 
 /** The reference part of SITE_GUIDE.md, generated from the content schemas. */
 export function contentReference() {
-  const sections = (json(Section).oneOf ?? json(Section).anyOf ?? []).map((s) => {
+  const union = json(Section);
+  const variants = union.oneOf ?? union.anyOf;
+  if (!variants) throw new Error("The section schema no longer converts to a list of variants");
+  const sections = variants.map((s) => {
     const type = s.properties?.type?.const as string;
     return [`### \`${type}\``, "", s.description ?? "", "", ...fields(s)].join("\n");
   });

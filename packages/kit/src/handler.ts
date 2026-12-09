@@ -11,6 +11,14 @@ const HTML = "text/html; charset=utf-8";
 const BROWSER_CACHE = "public, max-age=60";
 const EDGE_CACHE = "public, max-age=31536000";
 
+function decodeSegment(segment: string) {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return null;
+  }
+}
+
 function route(content: SiteContent, path: string): Rendered {
   const { site } = content;
   const html = (status: number, body: string) => ({ status, type: HTML, body });
@@ -30,24 +38,22 @@ function route(content: SiteContent, path: string): Rendered {
         body: renderBlogIndex(content, content.posts, site.blog.title, site.blog.description),
       }),
     );
-  const tag = /^\/blog\/tag\/([^/]+)$/.exec(path);
-  if (tag) {
-    const name = decodeURIComponent(tag[1]!);
-    if (allTags(content).includes(name)) {
-      const title = `Posts about ${name}`;
-      return html(
-        200,
-        layout(content, {
-          path,
-          seo: { title },
-          body: renderBlogIndex(
-            content,
-            content.posts.filter((p) => p.tags.includes(name)),
-            title,
-          ),
-        }),
-      );
-    }
+  const tagSegment = /^\/blog\/tag\/([^/]+)$/.exec(path)?.[1];
+  const tag = tagSegment === undefined ? null : decodeSegment(tagSegment);
+  if (tag !== null && allTags(content).includes(tag)) {
+    const title = `Posts about ${tag}`;
+    return html(
+      200,
+      layout(content, {
+        path,
+        seo: { title },
+        body: renderBlogIndex(
+          content,
+          content.posts.filter((p) => p.tags.includes(tag)),
+          title,
+        ),
+      }),
+    );
   }
   const postSlug = /^\/blog\/([a-z0-9-]+)$/.exec(path)?.[1];
   const post = postSlug && content.posts.find((p) => p.slug === postSlug);
@@ -86,11 +92,21 @@ function route(content: SiteContent, path: string): Rendered {
 }
 
 function redirectFor(content: SiteContent, url: URL) {
-  const path = url.pathname;
-  const rule = content.redirects.find((r) => r.from === path || r.from === path.replace(/\/$/, ""));
-  if (rule) return Response.redirect(new URL(rule.to, url).toString(), rule.permanent ? 301 : 302);
-  if (path.length > 1 && path.endsWith("/"))
-    return Response.redirect(new URL(path.slice(0, -1) + url.search, url).toString(), 301);
+  const trimmed = url.pathname.replace(/\/+$/, "") || "/";
+  const rule = content.redirects.find((r) => r.from === trimmed);
+  if (rule) {
+    // `to` is validated as a single-slash path or an http(s) address, so it cannot leave
+    // the site by accident; carry the visitor's query string to a target without one.
+    const target = new URL(rule.to, url.origin);
+    if (!target.search) target.search = url.search;
+    return Response.redirect(target.toString(), rule.permanent ? 301 : 302);
+  }
+  if (trimmed !== url.pathname) {
+    // Change only the path on a copy of the request URL, so a path such as //host/ stays here.
+    const target = new URL(url);
+    target.pathname = `/${trimmed.replace(/^\/+/, "")}`;
+    return Response.redirect(target.toString(), 301);
+  }
   return null;
 }
 
@@ -112,22 +128,24 @@ export function createSite(content: SiteContent): ExportedHandler<SiteEnv> {
       const key = new Request(`${url.origin}${url.pathname}?v=${encodeURIComponent(version)}`);
       const cache = caches.default;
       const hit = await cache.match(key);
-      if (hit) return withBrowserCache(hit, "HIT");
+      if (hit) return forBrowser(content, hit, "HIT");
 
       const r = route(content, url.pathname);
       const response = new Response(r.body, {
         status: r.status,
         headers: { "content-type": r.type, "cache-control": EDGE_CACHE },
       });
-      ctx.waitUntil(cache.put(key, response.clone()));
-      return withBrowserCache(response, "MISS");
+      // Only real pages are kept, so scans for random addresses do not fill the cache.
+      if (r.status === 200) ctx.waitUntil(cache.put(key, response.clone()));
+      return forBrowser(content, response, "MISS");
     },
   };
 }
 
-function withBrowserCache(response: Response, state: string) {
+function forBrowser(content: SiteContent, response: Response, state: string) {
   const out = new Response(response.body, response);
   out.headers.set("cache-control", BROWSER_CACHE);
   out.headers.set("x-site-cache", state);
+  if (content.preview) out.headers.set("x-robots-tag", "noindex");
   return out;
 }

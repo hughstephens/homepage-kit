@@ -114,7 +114,7 @@ importers:
 
   templates/site-files:
     dependencies:
-      '@homepage-kit/kit':
+      homepage-kit:
         specifier: workspace:*
         version: link:../../packages/kit
     devDependencies:

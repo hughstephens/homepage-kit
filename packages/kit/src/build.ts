@@ -3,6 +3,9 @@ import { dirname, join, relative } from "node:path";
 import { ContentError, loadContent } from "./content";
 import { contentReference } from "./guide";
 
+export { ContentError, loadContent } from "./content";
+export { contentReference } from "./guide";
+
 function walk(dir: string): string[] {
   if (!existsSync(dir)) return [];
   return readdirSync(dir).flatMap((name) => {
@@ -13,7 +16,8 @@ function walk(dir: string): string[] {
 
 /**
  * Build step for a site repo: validate content/ and write it as JSON for the Worker.
- * On Workers Builds, any branch other than main is a preview and keeps drafts.
+ * On Workers Builds, any branch other than the production branch (SITE_PRODUCTION_BRANCH,
+ * default main) is a preview: it keeps drafts and is marked noindex.
  */
 export function buildSite(root: string, out = join(root, "src/generated/content.json")) {
   const files = new Map(
@@ -23,7 +27,13 @@ export function buildSite(root: string, out = join(root, "src/generated/content.
     ]),
   );
   const branch = process.env.WORKERS_CI_BRANCH;
-  const includeDrafts = branch ? branch !== "main" : process.env.SITE_PREVIEW === "1";
+  const production = process.env.SITE_PRODUCTION_BRANCH || "main";
+  const includeDrafts = branch ? branch !== production : process.env.SITE_PREVIEW === "1";
+  console.log(
+    branch
+      ? `Branch ${branch}: ${includeDrafts ? `preview (production is ${production})` : "production"}.`
+      : `Local build: ${includeDrafts ? "preview" : "production"}.`,
+  );
   try {
     const content = loadContent(files, {
       includeDrafts,

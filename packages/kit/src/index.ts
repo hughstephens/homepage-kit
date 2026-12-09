@@ -1,4 +1,3 @@
-export { ContentError, loadContent, markdown } from "./content";
-export { contentReference } from "./guide";
+// The Worker entry: only what a running site needs, so parsers and the guide stay out of it.
 export { createSite, type SiteEnv } from "./handler";
-export * from "./schema";
+export type * from "./schema";

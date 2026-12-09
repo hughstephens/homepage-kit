@@ -1,7 +1,6 @@
 {
-  "name": "@homepage-kit/kit",
-  "version": "0.0.0",
-  "private": true,
+  "name": "homepage-kit",
+  "version": "0.1.0",
   "type": "module",
   "license": "UNLICENSED",
   "exports": {
@@ -31,5 +30,7 @@
   },
   "files": [
     "dist"
-  ]
+  ],
+  "sideEffects": false,
+  "description": "Content, rendering and SEO for small websites that their owners run by chatting with Claude."
 }

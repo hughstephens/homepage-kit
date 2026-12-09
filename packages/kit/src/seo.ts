@@ -1,3 +1,4 @@
+import { esc } from "./escape";
 import type { Post, SiteContent } from "./schema";
 
 export type Seo = {
@@ -6,13 +7,6 @@ export type Seo = {
   image?: string;
   type?: "website" | "article";
 };
-
-const escAttr = (s: string) =>
-  s.replace(
-    /[&<>"']/g,
-    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!,
-  );
-const escXml = escAttr;
 
 export function absolute(content: SiteContent, pathOrUrl: string) {
   return new URL(pathOrUrl, content.site.url).toString();
@@ -25,17 +19,17 @@ export function headTags(content: SiteContent, path: string, seo: Seo) {
   const image = seo.image ?? site.image;
   const url = absolute(content, path);
   const tags = [
-    `<title>${escAttr(title)}</title>`,
-    `<meta name="description" content="${escAttr(description)}">`,
-    `<link rel="canonical" href="${escAttr(url)}">`,
-    `<meta property="og:site_name" content="${escAttr(site.name)}">`,
+    `<title>${esc(title)}</title>`,
+    `<meta name="description" content="${esc(description)}">`,
+    `<link rel="canonical" href="${esc(url)}">`,
+    `<meta property="og:site_name" content="${esc(site.name)}">`,
     `<meta property="og:type" content="${seo.type ?? "website"}">`,
-    `<meta property="og:title" content="${escAttr(seo.title)}">`,
-    `<meta property="og:description" content="${escAttr(description)}">`,
-    `<meta property="og:url" content="${escAttr(url)}">`,
+    `<meta property="og:title" content="${esc(seo.title)}">`,
+    `<meta property="og:description" content="${esc(description)}">`,
+    `<meta property="og:url" content="${esc(url)}">`,
     `<meta name="twitter:card" content="${image ? "summary_large_image" : "summary"}">`,
   ];
-  if (image) tags.push(`<meta property="og:image" content="${escAttr(absolute(content, image))}">`);
+  if (image) tags.push(`<meta property="og:image" content="${esc(absolute(content, image))}">`);
   if (content.preview) tags.push(`<meta name="robots" content="noindex">`);
   return tags.join("\n");
 }
@@ -70,23 +64,22 @@ export function allTags(content: SiteContent) {
 }
 
 export function sitemap(content: SiteContent) {
-  const urls = [
-    ...content.pages.map((p) => ({ path: `/${p.slug}`, lastmod: content.builtAt })),
-    { path: "/blog", lastmod: content.posts[0]?.date ?? content.builtAt },
+  // Only posts carry a date the owner set; a build time would mark every page changed.
+  const urls: { path: string; lastmod?: string }[] = [
+    ...content.pages.map((p) => ({ path: `/${p.slug}` })),
+    { path: "/blog", lastmod: content.posts[0]?.date },
     ...content.posts.map((p) => ({ path: `/blog/${p.slug}`, lastmod: p.date })),
-    ...allTags(content).map((t) => ({
-      path: `/blog/tag/${encodeURIComponent(t)}`,
-      lastmod: content.builtAt,
-    })),
+    ...allTags(content).map((t) => ({ path: `/blog/tag/${encodeURIComponent(t)}` })),
   ];
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map((u) => `<url><loc>${escXml(absolute(content, u.path))}</loc><lastmod>${u.lastmod.slice(0, 10)}</lastmod></url>`).join("\n")}
+${urls.map((u) => `<url><loc>${esc(absolute(content, u.path))}</loc>${u.lastmod ? `<lastmod>${u.lastmod}</lastmod>` : ""}</url>`).join("\n")}
 </urlset>`;
 }
 
 export function robots(content: SiteContent) {
-  if (content.preview) return "User-agent: *\nDisallow: /\n";
+  // Previews stay crawlable so crawlers can read their noindex header and tag.
+  if (content.preview) return "User-agent: *\nAllow: /\n";
   return `User-agent: *\nAllow: /\n\nSitemap: ${absolute(content, "/sitemap.xml")}\n`;
 }
 
@@ -94,19 +87,19 @@ export function rss(content: SiteContent) {
   const { site } = content;
   return `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>
-<title>${escXml(site.name)}</title>
-<link>${escXml(absolute(content, "/blog"))}</link>
-<description>${escXml(site.blog.description ?? site.description)}</description>
-<language>${escXml(site.language)}</language>
-<atom:link href="${escXml(absolute(content, "/rss.xml"))}" rel="self" type="application/rss+xml"/>
+<title>${esc(site.name)}</title>
+<link>${esc(absolute(content, "/blog"))}</link>
+<description>${esc(site.blog.description ?? site.description)}</description>
+<language>${esc(site.language)}</language>
+<atom:link href="${esc(absolute(content, "/rss.xml"))}" rel="self" type="application/rss+xml"/>
 ${content.posts
   .map(
-    (p) => `<item><title>${escXml(p.title)}</title>
-<link>${escXml(absolute(content, `/blog/${p.slug}`))}</link>
-<guid>${escXml(absolute(content, `/blog/${p.slug}`))}</guid>
+    (p) => `<item><title>${esc(p.title)}</title>
+<link>${esc(absolute(content, `/blog/${p.slug}`))}</link>
+<guid>${esc(absolute(content, `/blog/${p.slug}`))}</guid>
 <pubDate>${new Date(p.date).toUTCString()}</pubDate>
-${p.description ? `<description>${escXml(p.description)}</description>` : ""}
-${p.tags.map((t) => `<category>${escXml(t)}</category>`).join("")}</item>`,
+${p.description ? `<description>${esc(p.description)}</description>` : ""}
+${p.tags.map((t) => `<category>${esc(t)}</category>`).join("")}</item>`,
   )
   .join("\n")}
 </channel></rss>`;

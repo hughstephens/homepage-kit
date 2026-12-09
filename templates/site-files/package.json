@@ -8,7 +8,7 @@
     "dev": "SITE_PREVIEW=1 node scripts/build.mjs && wrangler dev"
   },
   "dependencies": {
-    "@homepage-kit/kit": "workspace:*"
+    "homepage-kit": "workspace:*"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "5.20261203.1",

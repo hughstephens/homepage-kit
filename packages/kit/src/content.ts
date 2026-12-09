@@ -1,11 +1,12 @@
-import { marked } from "marked";
 import { parse as parseYaml } from "yaml";
 import type { z } from "zod";
+import { markdown } from "./markdown";
 import {
   Page,
   type PageEntry,
   type Post,
   PostMeta,
+  type Redirect,
   Redirects,
   SiteConfig,
   type SiteContent,
@@ -19,21 +20,31 @@ export class ContentError extends Error {
 }
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const SITE_FILE = "content/site.yaml";
+const REDIRECTS_FILE = "content/redirects.yaml";
+const PAGE_FILE = /^content\/pages\/([^/]+)\.ya?ml$/;
+const POST_FILE = /^content\/posts\/([^/]+)\.md$/;
 
 function issues(file: string, error: z.ZodError) {
   return error.issues.map((i) => {
-    const what = /received undefined/.test(i.message) ? "missing" : i.message;
-    return `${file}: ${i.path.join(".") || "(top)"}: ${what}`;
+    const missing = i.code === "invalid_type" && /received (undefined|null)/.test(i.message);
+    return `${file}: ${i.path.join(".") || "(top)"}: ${missing ? "missing" : i.message}`;
   });
 }
 
-function yaml(file: string, text: string, problems: string[]): unknown {
+/** Parse then validate one file; on failure record the problems and return undefined. */
+function parse<T>(schema: z.ZodType<T>, file: string, text: string, problems: string[]) {
+  let value: unknown;
   try {
-    return parseYaml(text);
+    value = parseYaml(text);
   } catch (err) {
     problems.push(`${file}: not valid YAML: ${(err as Error).message.split("\n")[0]}`);
     return undefined;
   }
+  const parsed = schema.safeParse(value);
+  if (parsed.success) return parsed.data;
+  problems.push(...issues(file, parsed.error));
+  return undefined;
 }
 
 function frontmatter(text: string) {
@@ -41,8 +52,30 @@ function frontmatter(text: string) {
   return m ? { head: m[1]!, body: m[2]! } : null;
 }
 
-export function markdown(text: string) {
-  return marked.parse(text, { async: false });
+const withoutTrailingSlash = (path: string) => path.replace(/\/+$/, "") || "/";
+
+/** The same-site path a redirect sends to, as the handler will see it, or null if off-site. */
+function internalTarget(to: string, siteUrl: string) {
+  const target = new URL(to, siteUrl);
+  return target.origin === new URL(siteUrl).origin ? withoutTrailingSlash(target.pathname) : null;
+}
+
+function redirectLoops(redirects: Redirect[], siteUrl: string) {
+  const next = new Map(redirects.map((r) => [r.from, internalTarget(r.to, siteUrl)]));
+  const loops: string[] = [];
+  for (const start of next.keys()) {
+    const seen = new Set<string>();
+    let at: string | null | undefined = start;
+    while (at && next.has(at)) {
+      if (seen.has(at)) {
+        loops.push(`${REDIRECTS_FILE}: the redirect from ${start} goes round in a loop`);
+        break;
+      }
+      seen.add(at);
+      at = next.get(at);
+    }
+  }
+  return loops;
 }
 
 /**
@@ -52,39 +85,39 @@ export function markdown(text: string) {
  */
 export function loadContent(
   files: Map<string, string>,
-  opts: { includeDrafts: boolean; themeCss?: boolean; builtAt?: string },
+  opts: { includeDrafts: boolean; themeCss: boolean },
 ): SiteContent {
   const problems: string[] = [];
 
-  const siteFile = "content/site.yaml";
-  const siteText = files.get(siteFile);
-  let site: SiteConfig | undefined;
-  if (siteText === undefined) problems.push(`${siteFile}: missing`);
-  else {
-    const parsed = SiteConfig.safeParse(yaml(siteFile, siteText, problems));
-    if (parsed.success) site = parsed.data;
-    else problems.push(...issues(siteFile, parsed.error));
-  }
+  const siteText = files.get(SITE_FILE);
+  if (siteText === undefined) problems.push(`${SITE_FILE}: missing`);
+  const site =
+    siteText === undefined ? undefined : parse(SiteConfig, SITE_FILE, siteText, problems);
 
   const pages: PageEntry[] = [];
+  const pageFiles = new Map<string, string>();
   const posts: Post[] = [];
   for (const [file, text] of [...files].sort(([a], [b]) => a.localeCompare(b))) {
-    const page = /^content\/pages\/([^/]+)\.ya?ml$/.exec(file);
-    if (page) {
-      const name = page[1]!;
-      if (name !== "index" && !SLUG.test(name)) {
+    if (file === SITE_FILE || file === REDIRECTS_FILE || file.split("/").pop()!.startsWith("."))
+      continue;
+    const pageName = PAGE_FILE.exec(file)?.[1];
+    const postSlug = POST_FILE.exec(file)?.[1];
+    if (pageName !== undefined) {
+      if (pageName !== "index" && !SLUG.test(pageName)) {
         problems.push(`${file}: page file names use lowercase words joined by dashes`);
         continue;
       }
-      const parsed = Page.safeParse(yaml(file, text, problems));
-      if (parsed.success) pages.push({ ...parsed.data, slug: name === "index" ? "" : name });
-      else problems.push(...issues(file, parsed.error));
-      continue;
-    }
-    const post = /^content\/posts\/([^/]+)\.md$/.exec(file);
-    if (post) {
-      const slug = post[1]!;
-      if (!SLUG.test(slug)) {
+      const slug = pageName === "index" ? "" : pageName;
+      const other = pageFiles.get(slug);
+      if (other) {
+        problems.push(`${file}: the same page as ${other}; keep one of them`);
+        continue;
+      }
+      pageFiles.set(slug, file);
+      const page = parse(Page, file, text, problems);
+      if (page) pages.push({ ...page, slug });
+    } else if (postSlug !== undefined) {
+      if (!SLUG.test(postSlug)) {
         problems.push(`${file}: post file names use lowercase words joined by dashes`);
         continue;
       }
@@ -93,30 +126,26 @@ export function loadContent(
         problems.push(`${file}: needs a --- block at the top with title and date`);
         continue;
       }
-      const parsed = PostMeta.safeParse(yaml(file, fm.head, problems));
-      if (!parsed.success) problems.push(...issues(file, parsed.error));
-      else if (!parsed.data.draft || opts.includeDrafts)
-        posts.push({
-          ...parsed.data,
-          date: parsed.data.date.toISOString(),
-          slug,
-          html: markdown(fm.body),
-        });
+      const meta = parse(PostMeta, file, fm.head, problems);
+      if (meta && (!meta.draft || opts.includeDrafts))
+        posts.push({ ...meta, slug: postSlug, html: markdown(fm.body) });
+    } else {
+      problems.push(
+        `${file}: not a file the site uses. Pages are content/pages/<name>.yaml and posts are content/posts/<name>.md`,
+      );
     }
   }
-  if (!pages.some((p) => p.slug === ""))
-    problems.push("content/pages/index.yaml: missing (the home page)");
-  if (pages.some((p) => p.slug === "blog"))
+  if (!pageFiles.has("")) problems.push("content/pages/index.yaml: missing (the home page)");
+  if (pageFiles.has("blog"))
     problems.push("content/pages/blog.yaml: the blog page is made automatically; use another name");
 
-  const redirectsFile = "content/redirects.yaml";
-  const redirectsText = files.get(redirectsFile);
-  let redirects: SiteContent["redirects"] = [];
-  if (redirectsText !== undefined) {
-    const parsed = Redirects.safeParse(yaml(redirectsFile, redirectsText, problems) ?? []);
-    if (parsed.success) redirects = parsed.data;
-    else problems.push(...issues(redirectsFile, parsed.error));
-  }
+  const redirectsText = files.get(REDIRECTS_FILE);
+  const redirects = (
+    (redirectsText === undefined
+      ? []
+      : parse(Redirects.nullable(), REDIRECTS_FILE, redirectsText, problems)) ?? []
+  ).map((r) => ({ ...r, from: withoutTrailingSlash(r.from) }));
+  if (site) problems.push(...redirectLoops(redirects, site.url));
 
   if (problems.length || !site) throw new ContentError(problems);
   posts.sort((a, b) => b.date.localeCompare(a.date));
@@ -125,8 +154,8 @@ export function loadContent(
     pages,
     posts,
     redirects,
-    builtAt: opts.builtAt ?? new Date().toISOString(),
+    builtAt: new Date().toISOString(),
     preview: opts.includeDrafts,
-    themeCss: opts.themeCss ?? false,
+    themeCss: opts.themeCss,
   };
 }

@@ -1,3 +1,3 @@
-import { writeGuide } from "@homepage-kit/kit/build";
+import { writeGuide } from "homepage-kit/build";
 
 writeGuide(process.cwd());

@@ -60,7 +60,7 @@ One file per page. `index.yaml` is the home page; `about.yaml` is served at `/ab
 
 - `title` (string, required): The page title, shown in the browser tab and search results
 - `description` (string, optional): One or two sentences for search results and link previews
-- `image` (string, optional): A share image path for link previews, such as /images/share.jpg
+- `image` (string, optional): A share image for link previews, such as /images/share.jpg
 - `sections` (list, required)
 
 Each entry in `sections` has a `type`, one of the section types below.
@@ -71,8 +71,8 @@ One file per blog post, served at `/blog/<name>`. The top of the file is a block
 
 - `title` (string, required): The page title, shown in the browser tab and search results
 - `description` (string, optional): One or two sentences for search results and link previews
-- `image` (string, optional): A share image path for link previews, such as /images/share.jpg
-- `date` (value, required): Publication date, such as 2026-12-09
+- `image` (string, optional): A share image for link previews, such as /images/share.jpg
+- `date` (string, required): Publication date, such as 2026-12-09
 - `tags` (list, optional): Topics, such as [garden, recipes]
 - `draft` (boolean, optional, default false): True keeps the post out of the live site; it still shows in previews
 

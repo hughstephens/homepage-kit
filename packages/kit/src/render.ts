@@ -1,17 +1,14 @@
-import { markdown } from "./content";
+import { esc } from "./escape";
+import { markdown } from "./markdown";
 import type { PageEntry, Post, Section, SiteContent } from "./schema";
 import { headTags, type Seo } from "./seo";
 
-export const esc = (s: string) =>
-  s.replace(
-    /[&<>"']/g,
-    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!,
-  );
-
 const md = (s: string | undefined) => (s ? markdown(s) : "");
 
-function img(src: string, alt: string, extra = "") {
-  return `<img src="${esc(src)}" alt="${esc(alt)}" loading="lazy" decoding="async"${extra}>`;
+/** Images above the fold load at once; the rest wait until they are scrolled near. */
+function img(src: string, alt: string, eager = false) {
+  const loading = eager ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"';
+  return `<img src="${esc(src)}" alt="${esc(alt)}" ${loading} decoding="async">`;
 }
 
 function button(b: { label: string; href: string } | undefined) {
@@ -45,7 +42,7 @@ export function renderSection(content: SiteContent, s: Section) {
     case "hero":
       return `<section class="hero${s.image ? " has-image" : ""}"><div>
 <h1>${esc(s.heading)}</h1>${md(s.text)}${button(s.button)}</div>
-${s.image ? img(s.image.src, s.image.alt, ' loading="eager" fetchpriority="high"').replace(' loading="lazy"', "") : ""}</section>`;
+${s.image ? img(s.image.src, s.image.alt, true) : ""}</section>`;
     case "text":
       return `<section class="text">${heading(s.heading)}${md(s.body)}</section>`;
     case "image_text":
@@ -109,10 +106,7 @@ export function layout(
   opts: { path: string; seo: Seo; body: string; jsonLd?: object[] },
 ) {
   const { site } = content;
-  // Theme values go inside a <style> block: keep them to plain CSS values.
-  const t = Object.fromEntries(
-    Object.entries(site.theme).map(([k, v]) => [k, v.replace(/[<>{};]/g, "")]),
-  ) as typeof site.theme;
+  const t = site.theme;
   const nav = site.nav
     .map(
       (n) =>
@@ -145,7 +139,7 @@ export function renderPost(content: SiteContent, post: Post) {
   return `<article><section>
 <h1>${esc(post.title)}</h1>
 <p class="muted"><time datetime="${post.date.slice(0, 10)}">${formatDate(post.date, content.site.language)}</time>${post.draft ? " · draft" : ""}</p>
-${post.image ? img(post.image, "", ' loading="eager"').replace(' loading="lazy"', "") : ""}
+${post.image ? img(post.image, "", true) : ""}
 ${post.html}
 ${post.tags.length ? `<ul class="tags">${post.tags.map((t) => `<li><a href="/blog/tag/${encodeURIComponent(t)}">#${esc(t)}</a></li>`).join("")}</ul>` : ""}
 </section></article>`;

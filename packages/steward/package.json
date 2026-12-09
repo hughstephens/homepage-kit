@@ -12,6 +12,7 @@
   "dependencies": {
     "@cloudflare/workers-oauth-provider": "1.4.0",
     "@modelcontextprotocol/server": "2.4.0",
+    "@simplewebauthn/browser": "14.0.0",
     "@simplewebauthn/server": "14.1.0",
     "agents": "0.35.0",
     "isomorphic-git": "1.45.3",

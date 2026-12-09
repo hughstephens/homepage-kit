@@ -10,8 +10,11 @@ export type Checkout = { fs: MemoryFS; dir: string };
 export class PushRejected extends Error {}
 
 export interface GitRemote {
-  /** Clone one branch. Omit depth for full history. Returns null when the branch does not exist. */
-  clone(branch: string, depth?: number): Promise<Checkout | null>;
+  /**
+   * Clone one branch. Omit depth for full history. Pass checkout false when only Git
+   * objects are read. Returns null when the branch does not exist.
+   */
+  clone(branch: string, opts?: { depth?: number; checkout?: boolean }): Promise<Checkout | null>;
   /** Fetch a branch into the checkout and return its head commit, or null when it does not exist. */
   fetch(co: Checkout, branch: string, depth?: number): Promise<string | null>;
   /** Push a local commit to a branch. Throws PushRejected when the server refuses a non fast-forward. */
@@ -34,7 +37,7 @@ export class ArtifactsRemote implements GitRemote {
     return () => ({ username: "x", password });
   }
 
-  async clone(branch: string, depth?: number) {
+  async clone(branch: string, opts: { depth?: number; checkout?: boolean } = {}) {
     const fs = new MemoryFS();
     try {
       await git.clone({
@@ -44,7 +47,8 @@ export class ArtifactsRemote implements GitRemote {
         url: this.url,
         ref: branch,
         singleBranch: true,
-        depth,
+        depth: opts.depth,
+        noCheckout: opts.checkout === false,
         onAuth: await this.onAuth(),
       });
     } catch (err) {
@@ -88,14 +92,13 @@ export class ArtifactsRemote implements GitRemote {
         onAuth: await this.onAuth(),
       });
     } catch (err) {
-      // A lost race shows up as a thrown error (spike 2), not only as ok=false.
+      // Artifacts can report a lost race as a thrown error, not only as ok=false.
       if (isRejection(err)) throw new PushRejected(String(err));
       throw err;
     }
     if (!res.ok) {
       const detail = JSON.stringify(res.refs);
-      if (/non-fast-forward|fetch first|rejected|stale/i.test(detail))
-        throw new PushRejected(detail);
+      if (/non-fast-forward|fetch first/i.test(detail)) throw new PushRejected(detail);
       throw new Error(`Push to ${branch} failed: ${res.error ?? detail}`);
     }
   }
@@ -130,14 +133,13 @@ export class ArtifactsRemote implements GitRemote {
 }
 
 function isMissingRef(err: unknown) {
-  const e = err as { code?: string; message?: string };
-  return e?.code === "NotFoundError" || /could not find|not found/i.test(e?.message ?? "");
+  return (err as { code?: string })?.code === "NotFoundError";
 }
 
 function isRejection(err: unknown) {
   const e = err as { code?: string; message?: string };
   return (
     e?.code === "PushRejectedError" ||
-    /non-fast-forward|fetch first|rejected|failed to update ref|lock/i.test(e?.message ?? "")
+    /non-fast-forward|fetch first|failed to update ref/i.test(e?.message ?? "")
   );
 }

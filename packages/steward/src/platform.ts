@@ -3,6 +3,8 @@ export interface Platform {
   /** The Worker version serving all live traffic, or null when traffic is split or unknown. */
   liveVersion(): Promise<string | null>;
   rollback(versionId: string, message: string): Promise<void>;
+  /** Recent builds, newest first. Builds older than 90 days are not listed. */
+  recentBuilds(): Promise<Build[]>;
   buildFor(commit: string): Promise<Build | null>;
   buildLog(buildId: string): Promise<string>;
   /** Stop a queued or running build of this commit, if there is one. */
@@ -46,9 +48,7 @@ export class CloudflarePlatform implements Platform {
     let parsed: ApiEnvelope<T> | null = null;
     try {
       parsed = JSON.parse(text) as ApiEnvelope<T>;
-    } catch {
-      // Fall through: report the raw body below.
-    }
+    } catch {}
     if (!res.ok || !parsed?.success) {
       const why =
         parsed?.errors?.map((e) => `${e.code} ${e.message}`).join("; ") || text.slice(0, 300);
@@ -81,7 +81,7 @@ export class CloudflarePlatform implements Platform {
     });
   }
 
-  private async builds(): Promise<Build[]> {
+  async recentBuilds(): Promise<Build[]> {
     const result = await this.api<
       {
         build_uuid: string;
@@ -102,7 +102,7 @@ export class CloudflarePlatform implements Platform {
   }
 
   async buildFor(commit: string) {
-    return (await this.builds()).find((b) => b.commit === commit) ?? null;
+    return (await this.recentBuilds()).find((b) => b.commit === commit) ?? null;
   }
 
   async buildLog(buildId: string) {

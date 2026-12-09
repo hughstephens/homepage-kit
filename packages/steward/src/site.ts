@@ -4,6 +4,11 @@ import type { Platform } from "./platform";
 
 const MAIN = "main";
 const AUTHOR = { name: "Site steward", email: "steward@homepage-kit.invalid" };
+/** A lost push race is retried this many times in all (a product decision). */
+const PUSH_ATTEMPTS = 5;
+const BUSY = "The site is busy saving another change. Try again in a minute.";
+/** Workers Builds lists builds for this long; an older commit's build has long finished. */
+const BUILD_LISTING_MS = 90 * 24 * 60 * 60 * 1000;
 
 export const TRAILER = {
   publish: "Steward-Publish",
@@ -85,16 +90,31 @@ async function applyDiff(co: Checkout, changes: FileDiff[], why: string) {
       conflicts.map((c) => c.path),
       why,
     );
-  for (const c of changes) {
+  // Deletions first, so a file can replace a folder of the same name and the reverse.
+  const ordered = [...changes].sort((a, b) => Number(a.after !== null) - Number(b.after !== null));
+  for (const c of ordered) {
     if ((current.get(c.path) ?? null) === c.after) continue;
     if (c.after === null) {
       await co.fs.unlink(`${co.dir}/${c.path}`);
       await git.remove({ ...co, filepath: c.path });
+      await pruneEmptyFolders(co, c.path);
     } else {
       const { blob } = await git.readBlob({ ...co, oid: c.after });
       await co.fs.writeFile(`${co.dir}/${c.path}`, blob);
-      await git.add({ ...co, filepath: c.path });
+      // force: a tracked file can match .gitignore, and must still be restored.
+      await git.add({ ...co, filepath: c.path, force: true });
     }
+  }
+}
+
+/** Remove the folders a deleted file leaves empty, so a file can take their place. */
+async function pruneEmptyFolders(co: Checkout, path: string) {
+  const parts = path.split("/").slice(0, -1);
+  while (parts.length) {
+    const folder = `${co.dir}/${parts.join("/")}`;
+    if ((await co.fs.readdir(folder)).length) return;
+    await co.fs.rmdir(folder);
+    parts.pop();
   }
 }
 
@@ -103,20 +123,25 @@ async function writeChanges(co: Checkout, changes: FileChange[]) {
     const path = cleanPath(change.path);
     const full = `${co.dir}/${path}`;
     if (change.delete) {
-      const exists = await co.fs.stat(full).then(
-        () => true,
+      const isFile = await co.fs.stat(full).then(
+        (s) => !s.isDirectory(),
         () => false,
       );
-      if (!exists) throw new SiteError(`Cannot delete ${path}: there is no such file.`);
+      if (!isFile) throw new SiteError(`Cannot delete ${path}: there is no such file.`);
       await co.fs.unlink(full);
       await git.remove({ ...co, filepath: path });
     } else if (typeof change.content === "string") {
       await co.fs.writeFile(full, change.content);
-      await git.add({ ...co, filepath: path });
+      await git.add({ ...co, filepath: path, force: true });
     } else {
       throw new SiteError(`The change to ${path} needs either content or delete.`);
     }
   }
+}
+
+async function nothingStaged(co: Checkout) {
+  const status = await git.statusMatrix({ ...co });
+  return status.every(([, h, , s]) => h === 1 && s === 1);
 }
 
 async function commit(co: Checkout, message: string) {
@@ -137,10 +162,26 @@ export function trailers(message: string) {
   return out;
 }
 
-async function requireClone(remote: GitRemote, branch: string, depth?: number) {
-  const co = await remote.clone(branch, depth);
+async function requireClone(
+  remote: GitRemote,
+  branch: string,
+  opts?: { depth?: number; checkout?: boolean },
+) {
+  const co = await remote.clone(branch, opts);
   if (!co) throw new SiteError(`The site has no ${branch} branch.`);
   return co;
+}
+
+/** Run one clone, change and push attempt, starting again when another writer wins the push. */
+async function withPushRetry<T>(attempt: () => Promise<T>) {
+  for (let i = 0; i < PUSH_ATTEMPTS; i++) {
+    try {
+      return await attempt();
+    } catch (err) {
+      if (!(err instanceof PushRejected)) throw err;
+    }
+  }
+  throw new SiteError(BUSY);
 }
 
 function newProposalName() {
@@ -153,24 +194,31 @@ export function isProposal(branch: string) {
 }
 
 export async function listFiles(remote: GitRemote, ref = MAIN) {
-  const co = await requireClone(remote, ref, 1);
+  const co = await requireClone(remote, ref, { depth: 1, checkout: false });
   return [...(await files(co, await head(co))).keys()].sort();
 }
 
 export async function readFile(remote: GitRemote, path: string, ref = MAIN) {
-  const co = await requireClone(remote, ref, 1);
+  const co = await requireClone(remote, ref, { depth: 1, checkout: false });
   const filepath = cleanPath(path);
+  const blob = await git
+    .readBlob({ ...co, oid: await head(co), filepath })
+    .then((r) => r.blob)
+    .catch(() => {
+      throw new SiteError(`There is no file ${filepath} on ${ref}.`);
+    });
   try {
-    const { blob } = await git.readBlob({ ...co, oid: await head(co), filepath });
-    return new TextDecoder().decode(blob);
+    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(blob);
   } catch {
-    throw new SiteError(`There is no file ${filepath} on ${ref}.`);
+    throw new SiteError(`${filepath} is not a text file, so it cannot be shown as text.`);
   }
 }
 
 /**
  * A proposal is a branch holding exactly one commit on top of main. Revising it
  * replays its changes onto the current main, adds the new ones and replaces the branch.
+ * The returned version names that exact commit: publish requires it, so what goes live
+ * is what the owner previewed.
  */
 export async function proposeChange(
   remote: GitRemote,
@@ -178,7 +226,7 @@ export async function proposeChange(
 ) {
   const name = input.proposal ?? newProposalName();
   if (!isProposal(name)) throw new SiteError(`"${name}" is not a proposal name.`);
-  const co = await requireClone(remote, MAIN, 1);
+  const co = await requireClone(remote, MAIN, { depth: 1 });
   const base = await head(co);
   if (input.proposal) {
     const previous = await remote.fetch(co, name, 2);
@@ -191,35 +239,62 @@ export async function proposeChange(
     );
   }
   await writeChanges(co, input.changes);
-  const status = await git.statusMatrix({ ...co });
-  if (status.every(([, h, , s]) => h === 1 && s === 1))
+  if (await nothingStaged(co))
     throw new SiteError(
       "Those changes are the same as the live site, so there is nothing to propose.",
     );
   const sha = await commit(co, input.summary.trim());
-  await remote.push(co, sha, name, { force: true });
-  return { proposal: name, commit: sha, base };
+  // A revision replaces the branch, so it needs force. A new name must not overwrite an
+  // existing proposal, so it does not.
+  await remote.push(co, sha, name, { force: Boolean(input.proposal) }).catch((err) => {
+    if (err instanceof PushRejected && !input.proposal)
+      throw new SiteError("That proposal name was taken. Propose the change again.");
+    throw err;
+  });
+  return { proposal: name, version: sha.slice(0, 7), commit: sha, base };
+}
+
+/**
+ * The live Worker version, recorded only when it is known to contain main as it stands.
+ * While main's last build is still running, the deployed version predates it, and an
+ * instant rollback to it would also hide that earlier publish.
+ */
+async function settledLiveVersion(co: Checkout, platform: Platform, mainHead: string) {
+  const build = await platform.buildFor(mainHead);
+  if (build && !build.outcome) return null;
+  if (!build) {
+    const { commit: c } = await git.readCommit({ ...co, oid: mainHead });
+    if (Date.now() - c.committer.timestamp * 1000 < BUILD_LISTING_MS) return null;
+  }
+  return platform.liveVersion();
 }
 
 export async function publishChange(
   remote: GitRemote,
   platform: Platform,
-  input: { proposal: string },
+  input: { proposal: string; version: string },
 ) {
   if (!isProposal(input.proposal))
     throw new SiteError(`"${input.proposal}" is not a proposal name.`);
-  for (;;) {
-    const co = await requireClone(remote, MAIN, 1);
+  return withPushRetry(async () => {
+    const co = await requireClone(remote, MAIN, { depth: 1 });
+    const mainHead = await head(co);
     const proposalHead = await remote.fetch(co, input.proposal, 2);
     if (!proposalHead) throw new SiteError(`There is no open proposal called ${input.proposal}.`);
-    const { commit: proposed } = await git.readCommit({ ...co, oid: proposalHead });
-    const build = await platform.buildFor(proposalHead);
-    if (build && build.outcome !== "success")
+    if (input.version.length < 7 || !proposalHead.startsWith(input.version))
       throw new SiteError(
-        build.outcome
-          ? `The preview of ${input.proposal} did not build (${build.outcome}), so it cannot go live. build_log shows why.`
-          : `The preview of ${input.proposal} is still building. Publish once it is ready.`,
+        `${input.proposal} changed since version ${input.version} was previewed. Show the owner the latest preview before publishing.`,
       );
+    const build = await platform.buildFor(proposalHead);
+    if (!build || !build.outcome)
+      throw new SiteError(
+        `The preview of ${input.proposal} is still building. Publish once it is ready.`,
+      );
+    if (build.outcome !== "success")
+      throw new SiteError(
+        `The preview of ${input.proposal} did not build (${build.outcome}), so it cannot go live. build_log shows why.`,
+      );
+    const { commit: proposed } = await git.readCommit({ ...co, oid: proposalHead });
     const changes = await diff(co, proposed.parent[0]!, proposalHead);
     if (!changes.length) throw new SiteError(`${input.proposal} has no changes to publish.`);
     await applyDiff(
@@ -227,7 +302,11 @@ export async function publishChange(
       changes,
       `The live site changed since ${input.proposal} was made. Revise the proposal so it starts from the current site.`,
     );
-    const liveVersion = await platform.liveVersion();
+    if (await nothingStaged(co)) {
+      await remote.deleteBranch(input.proposal).catch(() => {});
+      throw new SiteError(`${input.proposal} is already live.`);
+    }
+    const liveVersion = await settledLiveVersion(co, platform, mainHead);
     const summary = subject(proposed.message);
     const sha = await commit(
       co,
@@ -239,12 +318,7 @@ export async function publishChange(
         ...(liveVersion ? [`${TRAILER.liveVersion}: ${liveVersion}`] : []),
       ].join("\n"),
     );
-    try {
-      await remote.push(co, sha, MAIN);
-    } catch (err) {
-      if (err instanceof PushRejected) continue;
-      throw err;
-    }
+    await remote.push(co, sha, MAIN);
     let branchDeleted = true;
     await remote.deleteBranch(input.proposal).catch((err) => {
       branchDeleted = false;
@@ -257,12 +331,12 @@ export async function publishChange(
       liveVersionBefore: liveVersion,
       branchDeleted,
     };
-  }
+  });
 }
 
 /** Undo the newest publish that has not been undone yet. */
 export async function undoPublish(remote: GitRemote, platform: Platform) {
-  for (;;) {
+  return withPushRetry(async () => {
     const co = await requireClone(remote, MAIN);
     const log = await git.log({ ...co, ref: MAIN });
     const undone = new Set<string>();
@@ -274,7 +348,6 @@ export async function undoPublish(remote: GitRemote, platform: Platform) {
     if (!target) throw new SiteError("There is no publish left to undo.");
     const parent = target.commit.parent[0];
     if (!parent) throw new SiteError("That publish has no earlier version to go back to.");
-    const wasNewest = log[0]?.oid === target.oid;
     const what = subject(target.commit.message).replace(/^Publish: /, "");
     await applyDiff(
       co,
@@ -282,32 +355,32 @@ export async function undoPublish(remote: GitRemote, platform: Platform) {
       `The site was edited after "${what}" was published, so it cannot be undone automatically.`,
     );
     const sha = await commit(co, `Undo: ${what}\n\n${TRAILER.undoOf}: ${target.oid}`);
-    try {
-      await remote.push(co, sha, MAIN);
-    } catch (err) {
-      if (err instanceof PushRejected) continue;
-      throw err;
-    }
-    // Only the newest publish can be undone instantly: rolling the Worker back past a
-    // later publish would hide that one too. Otherwise the rebuild of `sha` restores it.
+    // Only the newest publish can be undone instantly: rolling the Worker back past a later
+    // publish would hide that one too. Otherwise the rebuild of `sha` restores the site.
     const version = trailers(target.commit.message)[TRAILER.liveVersion];
+    const instant = log[0]?.oid === target.oid && Boolean(version);
+    const liveBeforePush = instant ? await platform.liveVersion() : null;
+    await remote.push(co, sha, MAIN);
     let rolledBack = false;
     let rollbackError: string | null = null;
-    if (wasNewest && version) {
+    if (instant) {
       try {
-        await platform.cancelBuildFor(target.oid);
-        await platform.rollback(version, `Undo: ${what}`);
-        rolledBack = true;
+        // Skip when anything deployed since the push: a newer deployment wins.
+        if ((await platform.liveVersion()) === liveBeforePush) {
+          await platform.cancelBuildFor(target.oid);
+          await platform.rollback(version!, `Undo: ${what}`);
+          rolledBack = (await platform.liveVersion()) === version;
+        }
       } catch (err) {
         rollbackError = String(err);
       }
     }
     return { undone: what, publishCommit: target.oid, commit: sha, rolledBack, rollbackError };
-  }
+  });
 }
 
-export async function history(remote: GitRemote, limit: number) {
-  const co = await requireClone(remote, MAIN, limit);
+export async function history(remote: GitRemote, limit?: number) {
+  const co = await requireClone(remote, MAIN, { depth: limit, checkout: false });
   const log = await git.log({ ...co, ref: MAIN, depth: limit });
   return log.map((entry) => {
     const t = trailers(entry.commit.message);

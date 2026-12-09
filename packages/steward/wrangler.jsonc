@@ -1,6 +1,3 @@
-// Demo steward. It replaces the spike 3 Worker, keeping its name, KV and passkeys,
-// so the connector already added in Claude keeps working. It looks after the
-// spike-build-api site until the step 5 demo site exists.
 {
   "name": "spike-steward",
   "main": "src/index.ts",
@@ -9,6 +6,7 @@
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
   "preview_urls": false,
+  "rules": [{ "type": "Text", "globs": ["**/*.umd.min.js"], "fallthrough": false }],
   "observability": { "enabled": true, "traces": { "enabled": true } },
   "vars": {
     "ORIGIN": "https://spike-steward.hughstephens.workers.dev",

@@ -77,8 +77,17 @@ export class FakeRemote implements GitRemote {
   }
 
   async clone(branch: string): Promise<Checkout | null> {
+    // Always a full copy: depth and checkout options do not change what the code under test sees.
     if (!(await this.resolve(branch))) return null;
     const co = { fs: this.origin.copy(), dir: DIR };
+    // Start from an empty working tree, as a real clone does.
+    for (const name of await co.fs.readdir(DIR)) {
+      if (name === ".git") continue;
+      const path = `${DIR}/${name}`;
+      if ((await co.fs.stat(path)).isDirectory()) await co.fs.rmdir(path, { recursive: true });
+      else await co.fs.unlink(path);
+    }
+    await co.fs.unlink(`${DIR}/.git/index`).catch(() => {});
     await git.checkout({ ...co, ref: branch, force: true });
     return co;
   }
@@ -115,8 +124,21 @@ export class FakeRemote implements GitRemote {
 
 export class FakePlatform implements Platform {
   live: string | null = "version-1";
+  builds = new Map<string, Build>();
   rollbacks: { versionId: string; message: string }[] = [];
   cancelled: string[] = [];
+
+  /** Record a build of this commit; outcome null means it is still running. */
+  built(commit: string, outcome: string | null = "success") {
+    this.builds.set(commit, {
+      id: `build-${commit.slice(0, 7)}`,
+      branch: null,
+      commit,
+      status: outcome ? "stopped" : "running",
+      outcome,
+      createdOn: null,
+    });
+  }
 
   async liveVersion() {
     return this.live;
@@ -125,7 +147,9 @@ export class FakePlatform implements Platform {
     this.rollbacks.push({ versionId, message });
     this.live = versionId;
   }
-  builds = new Map<string, Build>();
+  async recentBuilds() {
+    return [...this.builds.values()];
+  }
   async buildFor(commit: string): Promise<Build | null> {
     return this.builds.get(commit) ?? null;
   }

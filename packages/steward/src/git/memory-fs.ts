@@ -1,9 +1,16 @@
 type Entry =
   | { kind: "dir"; children: Set<string>; mtimeMs: number }
-  | { kind: "file"; data: Uint8Array; mtimeMs: number };
+  | { kind: "file"; data: Uint8Array; mode: number; mtimeMs: number }
+  | { kind: "link"; target: string; mtimeMs: number };
+
+const FILE_MODE = 0o100644;
 
 class MemoryStats {
-  constructor(readonly entry: Entry) {}
+  // isomorphic-git assigns `mode` on stats it gets back, so it must be writable.
+  mode: number;
+  constructor(readonly entry: Entry) {
+    this.mode = entry.kind === "file" ? entry.mode : entry.kind === "link" ? 0o120000 : 0o040000;
+  }
   get size() {
     return this.entry.kind === "file" ? this.entry.data.byteLength : 0;
   }
@@ -13,9 +20,6 @@ class MemoryStats {
   get ctimeMs() {
     return this.entry.mtimeMs;
   }
-  get mode() {
-    return this.entry.kind === "file" ? 0o100644 : 0o040000;
-  }
   isFile() {
     return this.entry.kind === "file";
   }
@@ -23,14 +27,15 @@ class MemoryStats {
     return this.entry.kind === "dir";
   }
   isSymbolicLink() {
-    return false;
+    return this.entry.kind === "link";
   }
 }
 
-function enoent(path: string) {
-  return Object.assign(new Error(`ENOENT: ${path}`), { code: "ENOENT" });
+function fsError(code: string, path: string) {
+  return Object.assign(new Error(`${code}: ${path}`), { code });
 }
 
+/** The file system isomorphic-git needs, held in memory for one request. */
 export class MemoryFS {
   private encoder = new TextEncoder();
   private decoder = new TextDecoder();
@@ -47,12 +52,8 @@ export class MemoryFS {
     rmdir: this.rmdir.bind(this),
     stat: this.stat.bind(this),
     lstat: this.stat.bind(this),
-    readlink: async (p: string) => {
-      throw enoent(p);
-    },
-    symlink: async (_t: string, p: string) => {
-      throw enoent(p);
-    },
+    readlink: this.readlink.bind(this),
+    symlink: this.symlink.bind(this),
   };
 
   private normalize(input: string) {
@@ -77,53 +78,70 @@ export class MemoryFS {
 
   private requireEntry(path: string) {
     const entry = this.entries.get(this.normalize(path));
-    if (!entry) throw enoent(path);
+    if (!entry) throw fsError("ENOENT", path);
     return entry;
   }
 
   private requireDir(path: string) {
     const entry = this.requireEntry(path);
-    if (entry.kind !== "dir")
-      throw Object.assign(new Error(`ENOTDIR: ${path}`), { code: "ENOTDIR" });
+    if (entry.kind !== "dir") throw fsError("ENOTDIR", path);
     return entry;
+  }
+
+  private place(path: string, entry: Entry) {
+    const target = this.normalize(path);
+    if (this.entries.get(target)?.kind === "dir") throw fsError("EISDIR", path);
+    this.entries.set(target, entry);
+    this.requireDir(this.parent(target)).children.add(this.basename(target));
   }
 
   async mkdir(path: string, options?: { recursive?: boolean } | number) {
     const target = this.normalize(path);
     if (target === "/" || this.entries.has(target)) {
-      if (target !== "/" && typeof options !== "object") {
-        throw Object.assign(new Error(`EEXIST: ${path}`), { code: "EEXIST" });
-      }
+      if (target !== "/" && typeof options !== "object") throw fsError("EEXIST", path);
       return;
     }
     const parent = this.parent(target);
     if (!this.entries.has(parent)) {
-      if (!(typeof options === "object" && options?.recursive)) throw enoent(parent);
+      if (!(typeof options === "object" && options?.recursive)) throw fsError("ENOENT", parent);
       await this.mkdir(parent, { recursive: true });
     }
     this.entries.set(target, { kind: "dir", children: new Set(), mtimeMs: Date.now() });
     this.requireDir(parent).children.add(this.basename(target));
   }
 
-  async writeFile(path: string, data: string | Uint8Array | ArrayBuffer) {
-    const target = this.normalize(path);
-    await this.mkdir(this.parent(target), { recursive: true });
+  async writeFile(
+    path: string,
+    data: string | Uint8Array | ArrayBuffer,
+    options?: string | { mode?: number },
+  ) {
+    await this.mkdir(this.parent(path), { recursive: true });
     const bytes =
       typeof data === "string"
         ? this.encoder.encode(data)
         : data instanceof Uint8Array
           ? data
           : new Uint8Array(data);
-    this.entries.set(target, { kind: "file", data: bytes, mtimeMs: Date.now() });
-    this.requireDir(this.parent(target)).children.add(this.basename(target));
+    const mode = typeof options === "object" && options.mode ? options.mode : FILE_MODE;
+    this.place(path, { kind: "file", data: bytes, mode, mtimeMs: Date.now() });
   }
 
   async readFile(path: string, options?: string | { encoding?: string }) {
     const entry = this.requireEntry(path);
-    if (entry.kind !== "file")
-      throw Object.assign(new Error(`EISDIR: ${path}`), { code: "EISDIR" });
+    if (entry.kind !== "file") throw fsError("EISDIR", path);
     const encoding = typeof options === "string" ? options : options?.encoding;
     return encoding ? this.decoder.decode(entry.data) : entry.data;
+  }
+
+  async symlink(target: string, path: string) {
+    await this.mkdir(this.parent(path), { recursive: true });
+    this.place(path, { kind: "link", target, mtimeMs: Date.now() });
+  }
+
+  async readlink(path: string) {
+    const entry = this.requireEntry(path);
+    if (entry.kind !== "link") throw fsError("EINVAL", path);
+    return entry.target;
   }
 
   async readdir(path: string) {
@@ -132,18 +150,22 @@ export class MemoryFS {
 
   async unlink(path: string) {
     const target = this.normalize(path);
-    const entry = this.requireEntry(target);
-    if (entry.kind !== "file")
-      throw Object.assign(new Error(`EISDIR: ${path}`), { code: "EISDIR" });
+    if (this.requireEntry(target).kind === "dir") throw fsError("EISDIR", path);
     this.entries.delete(target);
     this.requireDir(this.parent(target)).children.delete(this.basename(target));
   }
 
-  async rmdir(path: string) {
+  async rmdir(path: string, options?: { recursive?: boolean }) {
     const target = this.normalize(path);
     const entry = this.requireDir(target);
-    if (entry.children.size > 0)
-      throw Object.assign(new Error(`ENOTEMPTY: ${path}`), { code: "ENOTEMPTY" });
+    if (entry.children.size > 0) {
+      if (!options?.recursive) throw fsError("ENOTEMPTY", path);
+      for (const child of [...entry.children]) {
+        const childPath = `${target}/${child}`;
+        if (this.entries.get(childPath)?.kind === "dir") await this.rmdir(childPath, options);
+        else await this.unlink(childPath);
+      }
+    }
     this.entries.delete(target);
     this.requireDir(this.parent(target)).children.delete(this.basename(target));
   }
@@ -156,11 +178,13 @@ export class MemoryFS {
   copy() {
     const next = new MemoryFS();
     next.entries = new Map(
-      [...this.entries].map(([path, entry]) => [
+      [...this.entries].map(([path, entry]): [string, Entry] => [
         path,
         entry.kind === "dir"
           ? { ...entry, children: new Set(entry.children) }
-          : { ...entry, data: entry.data.slice() },
+          : entry.kind === "file"
+            ? { ...entry, data: entry.data.slice() }
+            : { ...entry },
       ]),
     );
     return next;

@@ -133,7 +133,6 @@ async function passkeyVerify(request: Request, env: StewardEnv) {
   const body = await parse(request, VerifyBody);
   const txn = await readTxn(env, body.txn);
   if (!txn.mode) throw new SignInError(EXPIRED, 400);
-  await env.OAUTH_KV.delete(`txn:${body.txn}`);
   const stored = await passkeys(env);
   let passkeyId: string;
   if (txn.mode === "register") {
@@ -168,6 +167,7 @@ async function passkeyVerify(request: Request, env: StewardEnv) {
     passkeyId = match.id;
   }
   await env.OAUTH_KV.put("passkeys", JSON.stringify(stored));
+  await env.OAUTH_KV.delete(`txn:${body.txn}`);
   const { redirectTo } = await env.OAUTH_PROVIDER.completeAuthorization({
     request: txn.authRequest,
     userId: USER_ID,

@@ -138,8 +138,5 @@ function isMissingRef(err: unknown) {
 
 function isRejection(err: unknown) {
   const e = err as { code?: string; message?: string };
-  return (
-    e?.code === "PushRejectedError" ||
-    /non-fast-forward|fetch first|failed to update ref/i.test(e?.message ?? "")
-  );
+  return e?.code === "PushRejectedError" || /non-fast-forward|fetch first/i.test(e?.message ?? "");
 }

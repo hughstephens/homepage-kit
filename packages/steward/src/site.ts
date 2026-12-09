@@ -30,7 +30,9 @@ export class ConflictError extends SiteError {
 }
 
 export type FileChange = { path: string; content?: string; delete?: boolean };
+/** before and after are "mode:oid" keys, so a mode-only change counts as a change. */
 type FileDiff = { path: string; before: string | null; after: string | null };
+const SYMLINK_MODE = "120000";
 
 export function cleanPath(input: string) {
   const parts = input
@@ -57,7 +59,8 @@ async function files(co: Checkout, commit: string) {
     ...co,
     trees: [TREE({ ref: commit })],
     map: async (path, [entry]) => {
-      if (path !== "." && (await entry?.type()) === "blob") out.set(path, (await entry!.oid())!);
+      if (path !== "." && (await entry?.type()) === "blob")
+        out.set(path, `${(await entry!.mode()).toString(8)}:${await entry!.oid()}`);
       return true;
     },
   });
@@ -99,8 +102,15 @@ async function applyDiff(co: Checkout, changes: FileDiff[], why: string) {
       await git.remove({ ...co, filepath: c.path });
       await pruneEmptyFolders(co, c.path);
     } else {
-      const { blob } = await git.readBlob({ ...co, oid: c.after });
-      await co.fs.writeFile(`${co.dir}/${c.path}`, blob);
+      const [mode, oid] = c.after.split(":") as [string, string];
+      const { blob } = await git.readBlob({ ...co, oid });
+      const full = `${co.dir}/${c.path}`;
+      if (mode === SYMLINK_MODE) {
+        await co.fs.unlink(full).catch(() => {});
+        await co.fs.symlink(new TextDecoder().decode(blob), full);
+      } else {
+        await co.fs.writeFile(full, blob, { mode: parseInt(mode, 8) });
+      }
       // force: a tracked file can match .gitignore, and must still be restored.
       await git.add({ ...co, filepath: c.path, force: true });
     }
@@ -256,12 +266,12 @@ export async function proposeChange(
 
 /**
  * The live Worker version, recorded only when it is known to contain main as it stands.
- * While main's last build is still running, the deployed version predates it, and an
+ * Until main's last build has succeeded, the deployed version predates it, and an
  * instant rollback to it would also hide that earlier publish.
  */
 async function settledLiveVersion(co: Checkout, platform: Platform, mainHead: string) {
   const build = await platform.buildFor(mainHead);
-  if (build && !build.outcome) return null;
+  if (build && build.outcome !== "success") return null;
   if (!build) {
     const { commit: c } = await git.readCommit({ ...co, oid: mainHead });
     if (Date.now() - c.committer.timestamp * 1000 < BUILD_LISTING_MS) return null;

@@ -122,7 +122,13 @@ export class MemoryFS {
         : data instanceof Uint8Array
           ? data
           : new Uint8Array(data);
-    const mode = typeof options === "object" && options.mode ? options.mode : FILE_MODE;
+    const existing = this.entries.get(this.normalize(path));
+    const mode =
+      typeof options === "object" && options.mode
+        ? options.mode
+        : existing?.kind === "file"
+          ? existing.mode
+          : FILE_MODE;
     this.place(path, { kind: "file", data: bytes, mode, mtimeMs: Date.now() });
   }
 

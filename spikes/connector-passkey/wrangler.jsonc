@@ -1,0 +1,14 @@
+{
+  "name": "spike-steward",
+  "main": "src/index.ts",
+  "account_id": "a1e2cf857e6d98ea25b6a3c6c70db18b",
+  "compatibility_date": "2026-12-07",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": {
+    "ORIGIN": "https://spike-steward.hughstephens.workers.dev",
+    "RP_ID": "spike-steward.hughstephens.workers.dev",
+  },
+  "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "5f11b0b6f68b440aa7e0240c378b2478" }],
+}

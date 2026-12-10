@@ -1,0 +1,16 @@
+{
+  "name": "homepage-kit-workspace",
+  "private": true,
+  "packageManager": "pnpm@10.32.1",
+  "license": "UNLICENSED",
+  "scripts": {
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "prettier": "^3.6.0",
+    "typescript": "^5.9.0"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "spike-build-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/stamp.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "4.170.0"
+  }
+}

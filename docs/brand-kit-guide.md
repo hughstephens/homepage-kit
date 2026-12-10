@@ -29,13 +29,16 @@ I am making a brand kit for a small website. Please keep everything for this job
 
 The website is built from a kit with fixed building blocks. Only design what the kit can build.
 
-THEME. The kit takes exactly five values:
+THEME. The kit takes these values:
 - background: the page background colour
 - text: the colour of all words
-- accent: the colour of links and buttons. A button is filled with the accent colour and its label is the background colour.
+- accent: the colour of links and buttons. A button is filled with the accent colour.
+- button_text (optional): the colour of button labels. Without it, button labels are the background colour.
 - font_body: the font for body words
 - font_heading: the font for headings, the menu and buttons
 A few extra values are allowed, such as one second accent colour, one tinted background for a single block, and one corner radius.
+
+HEADER. The top of every page shows one logo (an SVG image, 44 pixels tall) or the site name as words, never both.
 
 PAGE LAYOUT. Every page is one column of sections, stacked, at most 1088 pixels wide, with the site name or logo and a short menu at the top and a footer at the bottom. There are seven section types and no others:
 1. hero: a big heading, one or two lines of words, one optional image beside the words (never behind them), one optional button
@@ -51,7 +54,7 @@ NOT POSSIBLE. No words on top of images. No full-width colour bands. No forms, m
 For now, reply with a one-paragraph summary of these rules so I know you have them. Do not design anything yet.
 ```
 
-**Check before you move on.** The summary names five theme values and seven section types.
+**Check before you move on.** The summary names the theme values, the logo rule and seven section types.
 
 **Save.** Nothing yet. Stay in this design for every step that follows.
 
@@ -108,7 +111,7 @@ Use the spelling of [Australian, British or American] English. Do not use sales 
 
 ## Step 4. Choose your colours
 
-Your site uses three main colours: a background, a text colour, and an accent colour for links and buttons. Colours must be easy to read for people with poor eyesight. "Contrast" is the measure of how much two colours differ, written as a ratio such as 7:1. A bigger first number is easier to read.
+Your site uses three main colours: a background, a text colour, and an accent colour for links and buttons. Button labels are the background colour unless you choose a separate label colour. Colours must be easy to read for people with poor eyesight. "Contrast" is the measure of how much two colours differ, written as a ratio such as 7:1. A bigger first number is easier to read.
 
 ```text
 Now the colours. Propose three different palettes that suit the brief and the voice. [Optional: I like these colours: ... I dislike these: ...] [Optional: match the colours of the logo I have attached.]
@@ -117,12 +120,14 @@ Each palette has:
 - background: a light colour for the page
 - text: a dark colour for all words
 - accent: one colour for links and buttons
+- button_text (optional): a colour for button labels, only if the background colour is hard to read on the accent
 - accent_2 (optional): a second accent, for small touches only
 - surface (optional): a soft tint for the background of one block
 
 Rules, using WCAG 2 contrast ratios:
 - text on background: 7:1 or more
-- accent on background: 4.5:1 or more. The same pair is used for buttons, with the label in the background colour.
+- accent on background: 4.5:1 or more. This pair is links, and also buttons when the label is the background colour.
+- If you include button_text: button_text on accent is 4.5:1 or more.
 - If you include surface: text on surface and accent on surface are both 4.5:1 or more.
 - If you include accent_2: accent_2 on background is 4.5:1 or more.
 
@@ -137,7 +142,7 @@ I choose palette [number]. [Optional: make the accent a little darker, warmer, c
 
 **Check before you move on.**
 
-- Check the sums yourself, because a design tool can get contrast ratios wrong. Open the [WebAIM contrast checker](https://webaim.org/resources/contrastchecker/). Enter your text colour as the foreground and your background colour as the background. The ratio must be 7 or more. Then enter your accent colour as the foreground. The ratio must be 4.5 or more.
+- Check the sums yourself, because a design tool can get contrast ratios wrong. Open the [WebAIM contrast checker](https://webaim.org/resources/contrastchecker/). Enter your text colour as the foreground and your background colour as the background. The ratio must be 7 or more. Then enter your accent colour as the foreground. The ratio must be 4.5 or more. If you chose a button label colour, enter it as the foreground and your accent colour as the background. That ratio must also be 4.5 or more.
 - If a pair fails, tell Claude Design: "The accent is only [ratio] against the background. Darken it until it passes 4.5:1."
 - Look at the sample button. You can read its label without effort.
 
@@ -148,7 +153,7 @@ I choose palette [number]. [Optional: make the accent a little darker, warmer, c
 Your site uses two fonts at most: one for headings and one for body words. The site supports three kinds of font.
 
 - **Fonts already on every phone and computer**, such as Georgia or the device's own font. These load fastest and cost nothing.
-- **Google Fonts.** These are free. Your site links to Google to load them, so a visitor's browser contacts Google when it opens your site.
+- **Google Fonts.** These are free. Your site loads them from Google, so a visitor's browser contacts Google when it opens your site.
 - **A font you have bought.** This works only if your licence allows use on a website. The person who set up your site must add the font files for you.
 
 ```text
@@ -179,7 +184,7 @@ I choose pairing [number]. Remove the other two. On the "Type" page, write down 
 
 ## Step 6. Make your logo and browser icon
 
-Your site shows a logo or your site's name at the top left of every page. It also needs a favicon, the tiny square picture in the browser tab. Both must be SVG files. SVG is a picture format that stays sharp at any size.
+Your site shows either a logo or your site's name at the top left of every page. The logo is 44 pixels tall. It also needs a favicon, the tiny square picture in the browser tab. Both must be SVG files. SVG is a picture format that stays sharp at any size.
 
 If you have a logo already, attach it to your message and use the first prompt. If you do not, use the second.
 
@@ -195,7 +200,7 @@ Add these rules to the end of whichever prompt you use.
 
 ```text
 Rules for the logo:
-- Wider than it is tall, and readable at 40 pixels tall on my background colour.
+- Wider than it is tall, and readable at 44 pixels tall on my background colour.
 - Use only my brand colours.
 - Convert the letters to shapes (outlines), so the logo does not depend on a font.
 - Plain SVG with a viewBox. No photos inside it, no shadows, no gradients.
@@ -204,7 +209,7 @@ Rules for the favicon:
 - Square, and readable at 16 pixels. Use one letter or one simple shape.
 - Plain SVG with a viewBox of 0 0 32 32.
 
-Show the logo at 40 pixels tall on my background colour, and show the favicon at 16, 32 and 64 pixels. Title the page "Logo".
+Show the logo at 44 pixels tall on my background colour, and show the favicon at 16, 32 and 64 pixels. Title the page "Logo".
 ```
 
 **Check before you move on.**
@@ -332,13 +337,13 @@ theme:
   accent: "#......"
   font_body: "a CSS font list that ends in serif or sans-serif"
   font_heading: "a CSS font list that ends in serif or sans-serif"
+  button_text: "#......"
+  fonts:
+    - "https://fonts.googleapis.com/css2?family=...&display=swap"
 extras:
   accent_2: "#......"
   surface: "#......"
   radius: "4px"
-fonts:
-  source: "google"
-  import_url: "https://fonts.googleapis.com/css2?family=...&display=swap"
 contrast:
   - foreground: "text"
     background: "background"
@@ -347,10 +352,11 @@ contrast:
 
 Notes for tokens.yaml:
 - Leave out any line under extras that we did not choose. Leave out extras if there are none.
-- fonts.source is "google" or "system". For "system", leave out import_url. For "google", import_url requests only regular, italic and one bold weight of the body font and one bold weight of the heading font.
+- Leave out button_text unless we chose a separate colour for button labels.
+- fonts holds one Google Fonts address that names both fonts. It requests only regular, italic and one bold weight of the body font and one bold weight of the heading font. Leave out fonts if both fonts are system fonts.
 - In a font list, put single quotation marks around a font name that contains a space or a digit.
-- No value may contain any of these characters: < > { } ; \
-- Under contrast, list these pairs with their WCAG 2 ratios: text on background, "text at 70%" on background, accent on background, and one entry for every other pair of colours that puts words on a background.
+- No colour or font list may contain any of these characters: < > { } ; \
+- Under contrast, list these pairs with their WCAG 2 ratios: text on background, "text at 70%" on background, accent on background, button_text on accent (if we chose button_text), and one entry for every other pair of colours that puts words on a background.
 
 3. brand/site.yaml
 name: the site name
@@ -358,6 +364,7 @@ url: the web address (use https://example.com if not chosen yet)
 description: one sentence about the site, for search results
 language: the language code
 author: my name
+logo: a group with src: "/logo.svg" and alt: the site name. Leave logo out if I chose to show the site name as words.
 nav: a list of the menu items, each with label and href. Home is "/". Other pages are "/" plus the page file name.
 footer: one line for the bottom of every page
 
@@ -395,7 +402,7 @@ The chosen logo and favicon as plain SVG files. Leave out logo.svg if I chose to
 Any illustrations you drew, as SVG files. I will add my own photo files myself.
 
 8. brand/theme.css (only if needed)
-Leave this file out unless we chose a corner radius, a second accent or a tinted block. If it is needed, it contains one ":root" rule that sets a variable for each value under extras (accent_2 becomes --accent-2), followed by short rules that use those variables. Use only these selectors: h1, h2, h3, a, img, blockquote, figcaption, .button, .hero, .text, .image-text, .gallery, .quote, .cta, .post-list, header.site, footer.site, nav a. Every colour in it must be a variable. Do not set --bg, --text, --accent, --font-body or --font-heading.
+Leave this file out unless we chose a corner radius, a second accent or a tinted block. If it is needed, it contains one ":root" rule that sets a variable for each value under extras (accent_2 becomes --accent-2), followed by short rules that use those variables. Use only these selectors: h1, h2, h3, a, img, blockquote, figcaption, .button, .hero, .text, .image-text, .gallery, .quote, .cta, .post-list, header.site, footer.site, nav a. Every colour in it must be a variable. Do not set --bg, --text, --accent, --font-body, --font-heading or --button-text. Do not load fonts or place the logo in it.
 
 WHEN YOU HAVE MADE THE FILES
 1. Show me the full contents of every text file in the chat, each in its own code block, with its path above it. Include the SVG files.

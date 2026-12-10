@@ -6,19 +6,20 @@ Every value in a brand kit must pass the kit's content rules in `packages/kit/sr
 
 ## Files
 
-| File                 | Required                       | What it holds                                                    | Where it goes in the site                                           |
-| -------------------- | ------------------------------ | ---------------------------------------------------------------- | ------------------------------------------------------------------- |
-| `brand.md`           | Yes                            | The brief, the voice, example lines, and the do and do not lists | `brand/brand.md`, kept for later edits                              |
-| `tokens.yaml`        | Yes                            | Colours, fonts, extra values and contrast ratios                 | `theme` in `content/site.yaml`, and variables in `public/theme.css` |
-| `site.yaml`          | Yes                            | Site name, address, description, menu and footer                 | `content/site.yaml`                                                 |
-| `pages/index.yaml`   | Yes                            | The home page, as a list of sections                             | `content/pages/index.yaml`                                          |
-| `pages/<name>.yaml`  | No                             | One file for each other page                                     | `content/pages/<name>.yaml`                                         |
-| `favicon.svg`        | Yes                            | The small icon in the browser tab                                | `public/favicon.svg`                                                |
-| `logo.svg`           | No                             | The logo or wordmark for the header                              | `public/logo.svg`                                                   |
-| `theme.css`          | No                             | Styles the five theme values cannot express                      | `public/theme.css`                                                  |
-| `images/images.yaml` | Yes, when the pages use images | One entry for each image, with its alt text and placement        | Not copied. The builder checks the pages against it                 |
-| `images/<file>`      | No                             | The image files                                                  | `public/images/<file>`                                              |
-| `mock/`              | No                             | The home page look, exported from Claude Design as PDF or HTML   | Not copied. For reference only                                      |
+| File                 | Required                       | What it holds                                                      | Where it goes in the site                                           |
+| -------------------- | ------------------------------ | ------------------------------------------------------------------ | ------------------------------------------------------------------- |
+| `brand.md`           | Yes                            | The brief, the voice, example lines, and the do and do not lists   | `brand/brand.md`, kept for later edits                              |
+| `tokens.yaml`        | Yes                            | Colours, fonts, font stylesheets, extra values and contrast ratios | `theme` in `content/site.yaml`, and variables in `public/theme.css` |
+| `site.yaml`          | Yes                            | Site name, address, description, logo, menu and footer             | `content/site.yaml`                                                 |
+| `pages/index.yaml`   | Yes                            | The home page, as a list of sections                               | `content/pages/index.yaml`                                          |
+| `pages/<name>.yaml`  | No                             | One file for each other page                                       | `content/pages/<name>.yaml`                                         |
+| `favicon.svg`        | Yes                            | The small icon in the browser tab                                  | `public/favicon.svg`                                                |
+| `logo.svg`           | No                             | The logo or wordmark for the header                                | `public/logo.svg`                                                   |
+| `theme.css`          | No                             | Styles the theme values cannot express                             | `public/theme.css`                                                  |
+| `fonts/`             | No                             | Font files and one `fonts.css`, for fonts the site serves itself   | `public/fonts/`                                                     |
+| `images/images.yaml` | Yes, when the pages use images | One entry for each image, with its alt text and placement          | Not copied. The builder checks the pages against it                 |
+| `images/<file>`      | No                             | The image files                                                    | `public/images/<file>`                                              |
+| `mock/`              | No                             | The home page look, exported from Claude Design as PDF or HTML     | Not copied. For reference only                                      |
 
 ## `brand.md`
 
@@ -31,44 +32,44 @@ Every value in a brand kit must pass the kit's content rules in `packages/kit/sr
 
 ## `tokens.yaml`
 
-`tokens.yaml` has four groups.
+`tokens.yaml` has three groups.
 
 ### `theme`
 
-The five keys of `theme` are the five theme fields of `content/site.yaml`. The builder copies the group as written. A brand kit states all five.
+The keys of `theme` are the theme fields of `content/site.yaml`. The builder copies the group as written. A brand kit states the first five. `button_text` and `fonts` are optional.
 
-| Key            | CSS variable in `render.ts` | What the kit styles with it                                                                   |
-| -------------- | --------------------------- | --------------------------------------------------------------------------------------------- |
-| `background`   | `--bg`                      | The page background, and the label of every button                                            |
-| `text`         | `--text`                    | Body words, headings, the site name, menu links, and the thin lines between sections (at 10%) |
-| `accent`       | `--accent`                  | Links, the current menu item, the fill of every button, and the keyboard focus outline        |
-| `font_body`    | `--font-body`               | Body words                                                                                    |
-| `font_heading` | `--font-heading`            | Headings, the site name, menu links, buttons and post titles                                  |
+| Key            | In the page                        | What the kit styles with it                                                                       |
+| -------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `background`   | `--bg`                             | The page background. Also the label of every button, when `button_text` is not set                |
+| `text`         | `--text`                           | Body words, headings, the site name, menu links, and the thin lines between sections (at 10%)     |
+| `accent`       | `--accent`                         | Links, the current menu item, the fill of every button, and the keyboard focus outline            |
+| `font_body`    | `--font-body`                      | Body words                                                                                        |
+| `font_heading` | `--font-heading`                   | Headings, the site name, menu links, buttons and post titles                                      |
+| `button_text`  | `--button-text`                    | The label of every button. Set it when the background colour is hard to read on the accent colour |
+| `fonts`        | One stylesheet link for each entry | Loads the web fonts that `font_body` and `font_heading` name                                      |
 
 Rules for the values:
 
 - Put every value in quotation marks. YAML reads an unquoted `#f7f2ea` as a comment, and the build then reports the field as empty.
-- A value must not contain `<`, `>`, `{`, `}`, `;`, `\`, `/*` or `*/`. The kit refuses those characters.
+- A colour or font value must not contain `<`, `>`, `{`, `}`, `;`, `\`, `/*` or `*/`. The kit refuses those characters.
 - Write a colour as a six-digit hex value such as `"#8a3b1f"`, so that the contrast can be checked.
 - Write a font as a CSS font list that ends in a generic family, such as `"Fraunces, Georgia, serif"`. Put a font name that contains a space or a digit in single quotation marks inside the value: `"'Source Sans 3', system-ui, sans-serif"`.
 
+`fonts` is a list of stylesheet addresses. How you fill it depends on where the fonts come from.
+
+| Where the fonts come from                      | `fonts`                                                                                                                                         |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fonts that are already on phones and computers | Leave `fonts` out                                                                                                                               |
+| Google Fonts                                   | One address that starts with `https://fonts.googleapis.com/css2?` and names every family                                                        |
+| Font files the site serves itself              | `"/fonts/fonts.css"`. The brand kit has a `fonts/` folder with the WOFF2 files and a `fonts.css` that holds one `@font-face` rule for each file |
+
+Request only the weights and styles the site uses. The base styles use regular and italic for body words, and bold (600 or 700) for headings and buttons. The kit opens an early connection to each font server, so `theme.css` never loads fonts.
+
 ### `extras`
 
-`extras` is optional. It holds values the five theme fields cannot express, such as a second accent colour, a tinted background for one block, or a corner radius. Each key becomes a CSS variable in `theme.css`: underscores become dashes, so `accent_2` is `--accent-2`. The same character rules apply as for `theme`.
+`extras` is optional. It holds values the theme fields cannot express, such as a second accent colour, a tinted background for one block, or a corner radius. Each key becomes a CSS variable in `theme.css`: underscores become dashes, so `accent_2` is `--accent-2`. The same character rules apply as for `theme`.
 
 An extra does nothing until a rule in `theme.css` uses it. A brand kit with `extras` therefore has a `theme.css`.
-
-### `fonts`
-
-`fonts.source` says how the fonts in `theme` reach the visitor's browser. It has one of three values.
-
-| `source`      | Other keys                                                                                   | What the builder does                                                                        |
-| ------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `system`      | None                                                                                         | Nothing. The font lists name only fonts that are already on phones and computers             |
-| `google`      | `import_url`, the Google Fonts address that starts with `https://fonts.googleapis.com/css2?` | Puts `@import url("<import_url>");` on the first line of `theme.css`                         |
-| `self_hosted` | `files`, a list of WOFF2 file names in `brand/fonts/`                                        | Copies the files to `public/fonts/` and writes one `@font-face` rule for each in `theme.css` |
-
-Request only the weights and styles the site uses. The base styles use regular and italic for body words, and bold (600 or 700) for headings and buttons.
 
 ### `contrast`
 
@@ -78,15 +79,17 @@ Every ratio must be 4.5 or more. These entries are required:
 
 - `text` on `background`. Aim for 7 or more, because the kit shows dates and other small grey words in the text colour at 70% strength.
 - `text at 70%` on `background`. The ratio of the blended colour.
-- `accent` on `background`. One ratio covers links and buttons, because a button is the accent colour with its label in the background colour.
+- `accent` on `background`. This pair is links and the current menu item. It is also every button when `button_text` is not set, because the label is then the background colour.
+- `button_text` on `accent`, when `button_text` is set.
 - One entry for each pair that `theme.css` creates, such as `text` on `surface`.
 
 ## `site.yaml`
 
-`site.yaml` is a `content/site.yaml` without the `theme` group. The fields are `name`, `url`, `description`, `language`, `author`, `nav`, `footer`, and optionally `blog` and `image`. The site guide lists what each field means.
+`site.yaml` is a `content/site.yaml` without the `theme` group. The fields are `name`, `url`, `description`, `language`, `author`, `nav`, `footer`, and optionally `logo`, `blog` and `image`. The site guide lists what each field means.
 
 - A `nav` entry points at a page that has a file in `pages/`, or at `/blog`.
 - Link `/blog` only when the owner has a first post ready. A blog with no posts shows "No posts yet."
+- `logo` has `src` and `alt`. `src` is `/logo.svg`, and `alt` is the name the logo spells, usually the site name. The header then shows the logo in place of the site name. Leave `logo` out to show the name as words.
 - `image` is the picture that link previews show. It must be a JPG or PNG, because most apps do not show an SVG in a link preview.
 
 ## `pages/<name>.yaml`
@@ -114,7 +117,7 @@ The kit lays sections out in fixed ways. A page outline must not ask for anythin
 - There are no forms, maps, videos, sliders, pricing tables or columns of cards. A contact button uses a `mailto:` or `tel:` link.
 - Only the first section of a page should be a `hero`, because each hero is a top-level heading.
 
-A button or menu link starts with `/`, `#`, `https://`, `mailto:` or `tel:`. An image `src` is `/images/<file>` for a file in `images/`, or a full `https://` address.
+A button or menu link starts with `/`, `#`, `https://`, `mailto:` or `tel:`. An image `src` is `/images/<file>` for a file in `images/`, or a full `https://` address. The build fails when a page names an image path that has no file, so every `/images/<file>` needs its file in `images/`.
 
 The words in the page files are the first draft of the site. They follow the voice in `brand.md`.
 
@@ -139,36 +142,35 @@ Rules for the files:
 
 ## `logo.svg` and `favicon.svg`
 
-The kit links `/favicon.svg` from every page. The kit shows the site name as words in the header and has no logo field, so the builder shows `logo.svg` with a rule in `theme.css`.
+The kit links `/favicon.svg` from every page. The kit shows `logo.svg` in the header, 2.75rem tall (44 pixels at the default text size), when `site.yaml` has a `logo` group.
 
 - Both files are plain SVG with a `viewBox`, no embedded photos and no scripts.
 - `favicon.svg` is square and readable at 16 pixels.
-- `logo.svg` is wider than it is tall and readable at 40 pixels tall on the `background` colour.
+- `logo.svg` is wider than it is tall and readable at 44 pixels tall on the `background` colour.
 - Words in the logo are converted to shapes, or use only fonts that are already on phones and computers. An SVG shown as an image cannot load a web font.
 
 ## `theme.css`
 
-`theme.css` is optional. The kit links it after its own styles on every page, so a rule in it wins over a base rule with the same selector.
+`theme.css` is optional. A brand kit needs one only when it has `extras`. The kit links it after its own styles on every page, so a rule in it wins over a base rule with the same selector.
 
 `theme.css` may contain only these things, in this order:
 
-1. The `@import` line for Google Fonts, or the `@font-face` rules for self-hosted fonts.
-2. One `:root` rule that sets the variables from `extras`.
-3. Rules for the selectors the kit renders, listed below.
+1. One `:root` rule that sets the variables from `extras`.
+2. Rules for the selectors the kit renders, listed below.
 
 Selectors the kit renders:
 
-- Page frame: `body`, `.wrap`, `header.site`, `header.site a.name`, `nav ul`, `nav a`, `nav a[aria-current]`, `main section`, `footer.site`.
+- Page frame: `body`, `.wrap`, `header.site`, `header.site a.name`, `header.site a.name img`, `nav ul`, `nav a`, `nav a[aria-current]`, `main section`, `footer.site`.
 - Words: `h1`, `h2`, `h3`, `a`, `.button`, `.muted`, `blockquote`, `figure`, `figcaption`, `img`.
 - Sections: `.hero`, `.hero.has-image`, `.text`, `.image-text`, `.image-left`, `.image-right`, `.gallery`, `.gallery .grid`, `.quote`, `.cta`, `.post-list`.
 - Blog: `article`, `.posts`, `.tags`.
 
 `theme.css` must not:
 
-- Set `--bg`, `--text`, `--accent`, `--font-body` or `--font-heading`. Those five come from `tokens.yaml` through `content/site.yaml`.
+- Set `--bg`, `--text`, `--accent`, `--font-body`, `--font-heading` or `--button-text`. Those come from `tokens.yaml` through `content/site.yaml`.
 - Use a colour that is not a variable.
 - Hide content, add words with `content:`, or remove the `:focus-visible` outline.
 - Style `.preview-banner`.
-- Load anything from another site, apart from the Google Fonts `@import`.
-
-A brand kit's `theme.css` may leave out the font lines and the logo rule. The builder adds whichever is missing. The logo rule is in `templates/site-files/BRAND_KIT_BUILD.md`.
+- Load fonts, with `@import` or `@font-face`. Fonts go in `theme.fonts`.
+- Place the logo. The logo goes in `site.yaml`.
+- Load anything from another site.

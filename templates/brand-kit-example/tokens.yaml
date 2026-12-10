@@ -5,16 +5,15 @@ theme:
   accent: "#8a3b1f"
   font_body: "'Source Sans 3', system-ui, -apple-system, sans-serif"
   font_heading: "Fraunces, Georgia, 'Times New Roman', serif"
+  button_text: "#ffffff"
+  fonts:
+    - "https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&display=swap"
 
 # Each key becomes a CSS variable in public/theme.css: accent_2 is --accent-2.
 extras:
   accent_2: "#2f5a57"
   surface: "#efe6d8"
   radius: 4px
-
-fonts:
-  source: google
-  import_url: "https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&display=swap"
 
 # WCAG 2 contrast ratios. Normal-size words need 4.5 or more.
 contrast:
@@ -29,7 +28,11 @@ contrast:
   - foreground: accent
     background: background
     ratio: 6.91
-    use: Links, the current menu item, and the button with its label in the background colour
+    use: Links and the current menu item
+  - foreground: button_text
+    background: accent
+    ratio: 7.7
+    use: The label of every button
   - foreground: accent_2
     background: background
     ratio: 6.93
@@ -41,4 +44,4 @@ contrast:
   - foreground: accent
     background: surface
     ratio: 6.23
-    use: The button in the tinted call to action block
+    use: Links in the tinted call to action block

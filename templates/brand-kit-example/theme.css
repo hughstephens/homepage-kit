@@ -1,20 +1,7 @@
-@import url("https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&display=swap");
-
 :root {
   --accent-2: #2f5a57;
   --surface: #efe6d8;
   --radius: 4px;
-}
-
-/* The logo takes the place of the site name. The name stays in the page for screen readers. */
-header.site a.name {
-  display: block;
-  width: 11rem;
-  height: 2.5rem;
-  background: url("/logo.svg") left center / contain no-repeat;
-  overflow: hidden;
-  white-space: nowrap;
-  text-indent: 100%;
 }
 
 h1,

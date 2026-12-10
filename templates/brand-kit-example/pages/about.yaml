@@ -1,8 +1,11 @@
 title: About Wren
 description: Wren Marlow has made stoneware in Castlemaine since 2014 and has taught wheel classes since 2019.
 sections:
-  - type: image_text
+  - type: hero
     heading: About Wren
+    text: I make pots for daily use, one at a time, in a shed in Castlemaine.
+  - type: image_text
+    heading: How I work
     body: |
       I started throwing pots at a night class in 2009 and did not stop. I have worked from the shed behind my house in Castlemaine since 2014.
 

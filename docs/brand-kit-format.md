@@ -50,8 +50,8 @@ The keys of `theme` are the theme fields of `content/site.yaml`. The builder cop
 
 Rules for the values:
 
-- Put every value in quotation marks. YAML reads an unquoted `#f7f2ea` as a comment, and the build then reports the field as empty.
-- A colour or font value must not contain `<`, `>`, `{`, `}`, `;`, `\`, `/*` or `*/`. The kit refuses those characters.
+- Put every value in quotation marks. YAML reads an unquoted `#f7f2ea` as a comment, and the build then fails with `content/site.yaml: theme.background: missing`. A bare "missing" on a colour usually means an unquoted `#`.
+- A colour or font value must not contain `<`, `>`, `{`, `}`, `;`, `\`, `/*` or `*/`. The kit refuses those characters. Every bracket and quotation mark in a value must close.
 - Write a colour as a six-digit hex value such as `"#8a3b1f"`, so that the contrast can be checked.
 - Write a font as a CSS font list that ends in a generic family, such as `"Fraunces, Georgia, serif"`. Put a font name that contains a space or a digit in single quotation marks inside the value: `"'Source Sans 3', system-ui, sans-serif"`.
 
@@ -62,6 +62,8 @@ Rules for the values:
 | Fonts that are already on phones and computers | Leave `fonts` out                                                                                                                               |
 | Google Fonts                                   | One address that starts with `https://fonts.googleapis.com/css2?` and names every family                                                        |
 | Font files the site serves itself              | `"/fonts/fonts.css"`. The brand kit has a `fonts/` folder with the WOFF2 files and a `fonts.css` that holds one `@font-face` rule for each file |
+
+The kit accepts only those two kinds of entry: an `https://fonts.googleapis.com/` address, or a site path such as `/fonts/fonts.css`. A stylesheet from any other site fails the build.
 
 Request only the weights and styles the site uses. The base styles use regular and italic for body words, and bold (600 or 700) for headings and buttons. The kit opens an early connection to each font server, so `theme.css` never loads fonts.
 
@@ -115,9 +117,9 @@ The kit lays sections out in fixed ways. A page outline must not ask for anythin
 - A hero and a call to action have one button each. There is one button style.
 - A gallery grid does not crop. Give every image in a gallery the same shape.
 - There are no forms, maps, videos, sliders, pricing tables or columns of cards. A contact button uses a `mailto:` or `tel:` link.
-- Only the first section of a page should be a `hero`, because each hero is a top-level heading.
+- Every page starts with a `hero`, and no later section is a `hero`. Only a hero gives a page its main heading. The hero image is optional.
 
-A button or menu link starts with `/`, `#`, `https://`, `mailto:` or `tel:`. An image `src` is `/images/<file>` for a file in `images/`, or a full `https://` address. The build fails when a page names an image path that has no file, so every `/images/<file>` needs its file in `images/`.
+A button or menu link starts with `/`, `#`, `https://`, `mailto:` or `tel:`. An image `src` is `/images/<file>` for a file in `images/`, or a full `https://` address. The build fails when an image field names a path that has no file, so every `/images/<file>` needs its file in `images/`. The build does not check an image written inside Markdown words, so keep images in the image fields.
 
 The words in the page files are the first draft of the site. They follow the voice in `brand.md`.
 
@@ -139,6 +141,7 @@ Rules for the files:
 - Photos are JPG or WebP, at most 1600 pixels wide. The kit serves each file as it is and does not resize it.
 - Illustrations are SVG where possible.
 - Alt text describes the image. It does not start with "Image of".
+- An empty `alt` is allowed only for an image that is pure decoration. The logo `alt` must not be blank.
 
 ## `logo.svg` and `favicon.svg`
 

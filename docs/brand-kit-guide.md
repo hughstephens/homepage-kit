@@ -254,7 +254,7 @@ Show the picked pictures on the canvas with their file names, where each one goe
 - Each alt text is true. Read each one and look at its picture.
 - The gallery pictures are all the same shape: all square, or all wide.
 
-**Save.** The "Pictures" page. Then put the original photo files you picked in one folder on your computer and rename each file to the name on the page. You send this folder with your brand kit.
+**Save.** The "Pictures" page. Then put the photo files you picked in one folder on your computer and rename each file to the name on the page. Export each photo at most 1600 pixels wide, as a JPG. A larger photo makes your site slow to open. You send this folder with your brand kit.
 
 ## Step 8. Design the home page look
 
@@ -291,7 +291,7 @@ Most small sites need two to four pages. List yours in the prompt.
 ```text
 Now the other pages. I want these pages: [for example: Classes, About]. For each page, write an outline as a list of sections, using only the seven section types. For each section give the type and the real words in my voice. Put any fact you do not know in [square brackets].
 
-Keep each page short. Start each page with either a hero or an image_text section. End each page with a way to contact me or a call_to_action.
+Keep each page short. Start each page with a hero section. The hero gives the page its main heading, and its image is optional. End each page with a way to contact me or a call_to_action.
 
 My contact details for buttons and links: [email address, and phone number if you want it on the site].
 
@@ -300,7 +300,7 @@ Show each outline on the canvas on a page titled "Pages". You do not need to dra
 
 **Check before you move on.**
 
-- Every page in your menu has an outline.
+- Every page in your menu has an outline, and every outline starts with a hero.
 - Every fact is true, and no square brackets remain.
 - Each page ends with a way to reach you.
 
@@ -372,7 +372,7 @@ footer: one line for the bottom of every page
 File names are lowercase words joined by dashes. Each file has:
 title: the page title for the browser tab and search results
 description: one or two sentences for search results
-sections: the list of sections, in order
+sections: the list of sections, in order. The first section of every page is a hero, and no later section is a hero.
 
 Each section has a type and only the fields listed for that type:
 - type: hero. Fields: heading, text (optional), image (optional), button (optional)
@@ -406,7 +406,7 @@ Leave this file out unless we chose a corner radius, a second accent or a tinted
 
 WHEN YOU HAVE MADE THE FILES
 1. Show me the full contents of every text file in the chat, each in its own code block, with its path above it. Include the SVG files.
-2. Check your own work and tell me the result of each check: every section type is one of the seven, every picture in the page files has an entry in images.yaml, every menu item has a page file, no square brackets remain, and every contrast ratio is 4.5 or more.
+2. Check your own work and tell me the result of each check: every section type is one of the seven, every page starts with a hero, every picture in the page files has an entry in images.yaml, every menu item has a page file, no square brackets remain, and every contrast ratio is 4.5 or more.
 3. Also export the "Home page look" page so I can keep it for reference.
 ```
 
@@ -436,6 +436,8 @@ When you open the preview, check these things.
 - Every picture is yours and is in the right place.
 - Every word is true and sounds like you.
 - The menu and every button go where you expect.
+
+If you had not chosen a web address when you made the brand kit, give the real address now. The site cannot go live without it.
 
 Say what you want changed in plain words, such as "make the headline shorter" or "swap the second picture". When you are happy, say so, and the site goes live.
 

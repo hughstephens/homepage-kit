@@ -7,10 +7,11 @@ Read `SITE_GUIDE.md` first. It lists every field and section type the site accep
 ## Before you write anything
 
 1. Read every text file in the brand kit: `brand.md`, `tokens.yaml`, `site.yaml`, each file in `pages/`, `images/images.yaml`, and `theme.css` when there is one.
-2. Check that the brand kit is complete. It needs `brand.md`, `tokens.yaml`, `site.yaml`, `pages/index.yaml` and `favicon.svg`. Every image a page names needs an entry in `images/images.yaml` and a file.
+2. Check that the brand kit is complete. It needs `brand.md`, `tokens.yaml`, `site.yaml`, `pages/index.yaml` and `favicon.svg`. Every `/images/` image a page names needs an entry in `images/images.yaml` and a file. An image at a full `https://` address has no file.
 3. Sort the files into text files and other files. Text files are Markdown, YAML, CSS and SVG. Photos (JPG, PNG, WebP) and font files (WOFF2) are not text.
-4. If you work through the site connector, you can write text files only. Tell the owner which photos and font files are waiting, and ask the person who set up the site to add them to `public/images/` and `public/fonts/`. The build fails while a page names a file that is not in the site. Until the files arrive, leave out each section that needs a waiting photo, and tell the owner which sections you left out.
-5. If anything is missing or breaks a rule below, ask the owner. Do not invent a colour, a font, a price, a date or a quotation.
+4. If you work through the site connector, you can write text files only. Tell the owner which photos and font files are waiting, and ask the person who set up the site to add them to `public/images/` and `public/fonts/`. The build fails while the site names a file that is not there. Until the files arrive, leave out each section that needs a waiting photo. Also leave out each share image (`image` in `content/site.yaml` and at the top of a page file) that names a waiting file. Tell the owner what you left out.
+5. Ask the owner how wide each photo is. A photo wider than 1600 pixels is slow to load, because the site serves each file as it is. Ask the owner to export a smaller copy before the file is added.
+6. If anything is missing or breaks a rule below, ask the owner. Do not invent a colour, a font, a price, a date or a quotation.
 
 ## Files to write
 
@@ -44,12 +45,12 @@ The keys under `theme` in `tokens.yaml` are the keys under `theme` in `content/s
 | `theme.fonts` (optional)       | `theme.fonts`        | One stylesheet link for each entry, with an early connection to the font server |
 | `extras.<key>`                 | Not in `site.yaml`   | `--<key>` in `public/theme.css`, with underscores written as dashes             |
 
-An unquoted hex colour fails the build with "expected string, received null", because YAML reads `#` as the start of a comment.
+An unquoted hex colour fails the build with `content/site.yaml: theme.background: missing`, because YAML reads `#` as the start of a comment. A bare "missing" on a colour usually means an unquoted `#`.
 
 ## Logo and fonts
 
 - **Logo.** When the kit has `logo.svg`, `brand/site.yaml` has a `logo` group with `src: /logo.svg` and `alt`. Keep it in `content/site.yaml`. The header then shows the logo in place of the site name. If the kit has `logo.svg` and no `logo` group, add the group, with the site name as `alt`.
-- **Web fonts.** `theme.fonts` lists the stylesheets that load the fonts. For Google Fonts it holds one `https://fonts.googleapis.com/css2?` address. For fonts the site serves itself it holds `/fonts/fonts.css`, and the kit's `fonts/` folder holds that file and the WOFF2 files it names.
+- **Web fonts.** `theme.fonts` lists the stylesheets that load the fonts. For Google Fonts it holds one `https://fonts.googleapis.com/css2?` address. For fonts the site serves itself it holds `/fonts/fonts.css`, and the kit's `fonts/` folder holds that file and the WOFF2 files it names. The build refuses any other address. If the kit names a font stylesheet from anywhere else, ask the owner to choose a Google Font or to supply the font files.
 - **System fonts.** `theme.fonts` is absent. Write nothing.
 
 Do not place the logo or load fonts in `theme.css`.
@@ -75,9 +76,9 @@ Check the file:
 A file in `brand/pages/` is already in the site's page format. Copy it, then check these points.
 
 - Every `type` is one of `hero`, `text`, `image_text`, `gallery`, `quote`, `call_to_action` and `post_list`.
-- Only the first section of a page is a `hero`.
+- Every page starts with a `hero`, and no later section is a `hero`. Only a hero gives a page its main heading. The hero image is optional. If a page starts with another type, ask the owner for a heading and add a hero.
 - Every image `src` is `/images/<file>` for a file you are writing to `public/images/`, or a full `https://` address.
-- Every image has `alt` text, and the text matches `images/images.yaml`.
+- Every image has `alt` text, and the text matches `images/images.yaml`. An empty `alt` is right only for an image that is pure decoration. The logo `alt` and a post's `image_alt` must not be blank.
 - Every button and menu link goes to a page in `content/pages/`, to `/blog`, or to a `mailto:`, `tel:` or `https://` address. The build does not check links, so check each one yourself.
 - Every page has a `title` and a `description`.
 - A page has a `post_list` section, or the menu links `/blog`, only when the kit includes a first post. A post with an `image` also needs `image_alt`.
@@ -88,7 +89,7 @@ Keep the owner's words. Fix a spelling mistake, and ask before you change anythi
 
 ## Checks before you show the owner
 
-1. The preview build passes. Use `site_status`, and `build_log` when the build fails. On a computer, run `pnpm build` in the site folder. The build names each image, logo, share image and local font stylesheet that is missing from `public/`. It does not check a full `https://` address, or the font files that `fonts.css` names.
+1. The preview build passes. Use `site_status`, and `build_log` when the build fails. On a computer, run `pnpm build` in the site folder. The build checks the image fields: the image of a `hero`, `image_text` and `gallery` section, the share images in `content/site.yaml`, pages and posts, the logo, and a local font stylesheet. It names each of those that is missing from `public/`. It does not check an image written inside Markdown words, a link, a full `https://` address, or the font files that `fonts.css` names. Check those yourself.
 2. Contrast. Work out the WCAG 2 contrast ratio for each pair below. Do not trust the ratios written in `tokens.yaml`. Each ratio must be 4.5 or more.
    - `text` on `background`.
    - `text` blended at 70% with `background`, on `background`. The site shows dates and other small grey words this way.
@@ -107,5 +108,7 @@ Send the owner the preview link. Preview links are not secret, so say that anyon
 - which pages you built,
 - anything you changed from the brand kit, and why,
 - which photos or font files are still waiting for the person who set up the site, and which sections wait on them.
+
+Before you publish, check `url` in `content/site.yaml`. If it is `https://example.com` or another placeholder, ask the owner for the real address and propose that change first. Search results, the sitemap and the RSS feed all use `url`.
 
 Publish only when the owner has looked at that exact preview and said yes.

@@ -50,5 +50,5 @@ Do not:
 
 - **Colours.** Cream paper, dark clay brown for words, fired terracotta for links and buttons, with white button labels. Deep glaze green is the second accent, used only for the quotation. Values and contrast ratios are in `tokens.yaml`.
 - **Type.** Fraunces for headings and Source Sans 3 for body words. Both are free Google Fonts.
-- **Logo.** The wordmark "Marlow Clay" with a small bowl mark, in `logo.svg`. The header shows it in place of the site name.
+- **Logo.** The wordmark "Marlow Clay" with a small bowl mark, in `logo.svg`. The header shows it in place of the site name. Its letters use Georgia, a font that is already on phones and computers, so the file needs no web font.
 - **Images.** The example uses flat drawings so that every file is text. A real kit uses the owner's own photos.

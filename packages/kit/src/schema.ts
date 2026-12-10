@@ -5,6 +5,7 @@ const plain = () =>
   z
     .string()
     .min(1)
+    .refine((s) => s.trim() !== "", "is blank")
     .refine((s) => !CONTROL.test(s), "contains an invisible control character");
 const text = (what: string) => plain().describe(what);
 const markdown = (what: string) => plain().describe(`${what} (Markdown)`);
@@ -24,9 +25,34 @@ const fileRef = (what: string) =>
       "must be a path starting with / or a web address starting with https://",
     )
     .describe(what);
+/** Brackets and quotes must close, or the rest of the inline stylesheet is swallowed. */
+function balanced(s: string) {
+  let depth = 0;
+  let quote = "";
+  for (const c of s) {
+    if (quote) {
+      if (c === quote) quote = "";
+    } else if (c === "'" || c === '"') quote = c;
+    else if (c === "(") depth++;
+    else if (c === ")" && --depth < 0) return false;
+  }
+  return depth === 0 && !quote;
+}
 /** A value placed inside the page's stylesheet. */
 const css = () =>
-  z.string().regex(/^(?!.*\/\*)(?!.*\*\/)[^<>{};\\]*$/, "use a plain colour or a list of fonts");
+  z
+    .string()
+    .regex(/^(?!.*\/\*)(?!.*\*\/)[^<>{};\\]*$/, "use a plain colour or a list of fonts")
+    .refine(balanced, "has a bracket or quote that is not closed");
+/** Font stylesheets come from Google Fonts or the site itself, nowhere else. */
+const fontSheet = plain()
+  .refine((s) => {
+    if (/^\/(?!\/)/.test(s)) return true;
+    if (!URL.canParse(s)) return false;
+    const u = new URL(s);
+    return u.protocol === "https:" && u.host === "fonts.googleapis.com";
+  }, "use a Google Fonts address (https://fonts.googleapis.com/...) or a path such as /fonts/fonts.css")
+  .describe("A stylesheet that loads fonts");
 const cssValue = (fallback: string, what: string) => css().default(fallback).describe(what);
 
 const link = z
@@ -175,9 +201,9 @@ export const SiteConfig = z.strictObject({
       font_heading: cssValue("system-ui, -apple-system, sans-serif", "Font for headings"),
       button_text: css()
         .optional()
-        .describe("Text colour on buttons. Defaults to the background colour"),
+        .describe("Text colour on buttons. Defaults to the page background colour"),
       fonts: z
-        .array(fileRef("A stylesheet that loads fonts, such as a Google Fonts link"))
+        .array(fontSheet)
         .default([])
         .describe(
           "Stylesheets that load web fonts named in font_body and font_heading, such as https://fonts.googleapis.com/css2?family=Lora&display=swap",

@@ -102,17 +102,15 @@ footer.site{padding:2.5rem 0;font-size:.95rem;border-top:1px solid color-mix(in 
 :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}`;
 
-/** Font stylesheets, with an early connection to each font server so text paints sooner. */
 function fontLinks(fonts: string[]) {
-  const origins = new Set<string>();
-  for (const f of fonts) {
-    if (!/^https?:/i.test(f)) continue;
-    const origin = new URL(f).origin;
-    origins.add(origin);
-    if (origin === "https://fonts.googleapis.com") origins.add("https://fonts.gstatic.com");
-  }
+  const google = fonts.some((f) => f.startsWith("https://"));
   return [
-    ...[...origins].map((o) => `<link rel="preconnect" href="${esc(o)}" crossorigin>`),
+    ...(google
+      ? [
+          '<link rel="preconnect" href="https://fonts.googleapis.com">',
+          '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>',
+        ]
+      : []),
     ...fonts.map((f) => `<link rel="stylesheet" href="${esc(f)}">`),
   ].join("\n");
 }
@@ -137,7 +135,7 @@ ${(opts.jsonLd ?? []).map((j) => `<script type="application/ld+json">${JSON.stri
 <link rel="icon" href="/favicon.svg">
 ${fontLinks(t.fonts)}
 <link rel="alternate" type="application/rss+xml" title="${esc(site.name)}" href="/rss.xml">
-<style>:root{--bg:${t.background};--text:${t.text};--accent:${t.accent};--font-body:${t.font_body};--font-heading:${t.font_heading};--button-text:${t.button_text ?? t.background}}
+<style>:root{--bg:${t.background};--text:${t.text};--accent:${t.accent};--font-body:${t.font_body};--font-heading:${t.font_heading};--button-text:${t.button_text ?? "var(--bg)"}}
 ${BASE_CSS}</style>
 ${content.themeCss ? '<link rel="stylesheet" href="/theme.css">' : ""}
 </head><body>

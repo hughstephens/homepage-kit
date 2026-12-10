@@ -57,7 +57,7 @@ This part is generated from the kit's content rules. A build fails with a clear 
   - `accent` (string, optional, default "#2f5d50"): Links and buttons colour
   - `font_body` (string, optional, default "Georgia, 'Times New Roman', serif"): Font for body text
   - `font_heading` (string, optional, default "system-ui, -apple-system, sans-serif"): Font for headings
-  - `button_text` (string, optional): Text colour on buttons. Defaults to the background colour
+  - `button_text` (string, optional): Text colour on buttons. Defaults to the page background colour
   - `fonts` (list, optional): Stylesheets that load web fonts named in font_body and font_heading, such as https://fonts.googleapis.com/css2?family=Lora&display=swap
 
 ### `content/pages/<name>.yaml`

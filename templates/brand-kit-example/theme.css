@@ -1,0 +1,29 @@
+:root {
+  --accent-2: #2f5a57;
+  --surface: #efe6d8;
+  --radius: 4px;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 600;
+}
+
+img,
+.button {
+  border-radius: var(--radius);
+}
+
+blockquote {
+  color: var(--accent-2);
+  font-family: var(--font-heading);
+  font-style: normal;
+}
+
+.cta {
+  background: var(--surface);
+  border-top: 0;
+  border-radius: var(--radius);
+  padding-inline: 1.5rem;
+}

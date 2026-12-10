@@ -1,0 +1,19 @@
+title: Home
+description: A short line about what this site is for.
+sections:
+  - type: hero
+    heading: Hello, and welcome
+    text: A sentence or two about who you are and what you do.
+    button:
+      label: About me
+      href: /about
+  - type: text
+    heading: What you will find here
+    body: |
+      Some words about the site. Lists work too:
+
+      - Things I make
+      - Things I write about
+  - type: post_list
+    heading: Latest posts
+    count: 3

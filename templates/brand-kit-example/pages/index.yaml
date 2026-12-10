@@ -1,0 +1,54 @@
+title: Marlow Clay, hand-thrown stoneware and pottery classes in Castlemaine
+description: Wren Marlow makes stoneware by hand in Castlemaine and teaches small evening pottery classes. Six people, six wheels.
+sections:
+  - type: hero
+    heading: Pots made slowly, and classes where you make your own
+    text: I am Wren. I throw stoneware in a shed in Castlemaine, and on weeknights I teach six people at a time to do the same.
+    image:
+      src: /images/hero-bowl.svg
+      alt: A terracotta bowl with a dark rim on a potter's wheel
+    button:
+      label: Book a class
+      href: /classes
+  - type: text
+    heading: What happens here
+    body: |
+      Every piece is thrown, trimmed and glazed here by me. I make things for daily use:
+
+      - Mugs and tumblers
+      - Bowls for soup, pasta and serving
+      - Vases and jugs
+
+      You can find the pots at the Wesley Hill market on Saturdays, or [email me](mailto:hello@marlowclay.example) about an order.
+  - type: image_text
+    heading: Six people, six wheels
+    body: |
+      Classes are small so that everyone gets a wheel and plenty of help.
+
+      The beginners course runs for six weeks, one evening a week. You go home with pots you made.
+    image:
+      src: /images/studio-shelves.svg
+      alt: Three shelves of mugs, bowls and vases drying in the studio
+    image_side: left
+  - type: gallery
+    heading: Recent work
+    images:
+      - src: /images/gallery-mug.svg
+        alt: A green mug with a pale band of glaze at the rim
+        caption: Mug in copper green
+      - src: /images/gallery-bowl.svg
+        alt: A wide terracotta serving bowl on a small foot
+        caption: Serving bowl
+      - src: /images/gallery-vase.svg
+        alt: A round dark vase with a terracotta lip
+        caption: Bottle vase
+  - type: quote
+    quote: I had never touched clay. By week three I had made a bowl I eat from every morning.
+    author: Dev
+    role: Beginners course student
+  - type: call_to_action
+    heading: The next beginners course starts on 3 February
+    text: Six Tuesday evenings, 6 pm to 8.30 pm. $420 with clay, glazes and firing included.
+    button:
+      label: Book a class
+      href: /classes

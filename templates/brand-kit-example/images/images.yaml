@@ -1,0 +1,33 @@
+# One entry per image file in this folder. The site serves each file at /images/<file>.
+- file: hero-bowl.svg
+  kind: illustration
+  alt: A terracotta bowl with a dark rim on a potter's wheel
+  used_in:
+    - page: index
+      section: hero
+- file: studio-shelves.svg
+  kind: illustration
+  alt: Three shelves of mugs, bowls and vases drying in the studio
+  used_in:
+    - page: index
+      section: image_text
+    - page: about
+      section: image_text
+- file: gallery-mug.svg
+  kind: illustration
+  alt: A green mug with a pale band of glaze at the rim
+  used_in:
+    - page: index
+      section: gallery
+- file: gallery-bowl.svg
+  kind: illustration
+  alt: A wide terracotta serving bowl on a small foot
+  used_in:
+    - page: index
+      section: gallery
+- file: gallery-vase.svg
+  kind: illustration
+  alt: A round dark vase with a terracotta lip
+  used_in:
+    - page: index
+      section: gallery

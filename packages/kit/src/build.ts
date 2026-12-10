@@ -37,7 +37,11 @@ export function buildSite(root: string, out = join(root, "src/generated/content.
   try {
     const content = loadContent(files, {
       includeDrafts,
-      themeCss: existsSync(join(root, "public/theme.css")),
+      publicFiles: new Set(
+        walk(join(root, "public")).map(
+          (p) => "/" + relative(join(root, "public"), p).split("\\").join("/"),
+        ),
+      ),
     });
     mkdirSync(dirname(out), { recursive: true });
     writeFileSync(out, JSON.stringify(content));

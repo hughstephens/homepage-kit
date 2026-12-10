@@ -1,0 +1,16 @@
+name: Marlow Clay
+url: https://marlowclay.example
+description: Hand-thrown stoneware and small pottery classes in Castlemaine, Victoria.
+language: en-AU
+author: Wren Marlow
+logo:
+  src: /logo.svg
+  alt: Marlow Clay
+nav:
+  - label: Home
+    href: /
+  - label: Classes
+    href: /classes
+  - label: About
+    href: /about
+footer: "© Wren Marlow. Made by hand in Castlemaine. [hello@marlowclay.example](mailto:hello@marlowclay.example)"

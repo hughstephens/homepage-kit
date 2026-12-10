@@ -1,0 +1,25 @@
+title: Pottery classes
+description: Six-week beginners wheel courses in Castlemaine with Wren Marlow. Small groups, all materials included.
+sections:
+  - type: hero
+    heading: Learn the wheel in six evenings
+    text: A beginners course for people who have never touched clay, and for people who have and want to get better.
+  - type: text
+    heading: How the course works
+    body: |
+      - **When.** Tuesday evenings, 6 pm to 8.30 pm, for six weeks.
+      - **Where.** The studio at 14 Kiln Lane, Castlemaine.
+      - **Group size.** Six people. Everyone has a wheel.
+      - **Cost.** $420. Clay, glazes and firing are included.
+
+      You will get clay on your clothes. Wear something old.
+  - type: quote
+    quote: Wren never takes the clay out of your hands. She shows you, then lets you find it.
+    author: Mirela
+    role: Beginners course student
+  - type: call_to_action
+    heading: Book a place
+    text: Email me the course date you want and how many places. I will reply within two days.
+    button:
+      label: Book a class
+      href: mailto:hello@marlowclay.example?subject=Class%20booking

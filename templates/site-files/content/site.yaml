@@ -1,0 +1,12 @@
+name: Your Name
+url: https://example.com
+description: A short line about what this site is for.
+author: Your Name
+nav:
+  - label: Home
+    href: /
+  - label: About
+    href: /about
+  - label: Blog
+    href: /blog
+footer: "© Your Name. Made with care."

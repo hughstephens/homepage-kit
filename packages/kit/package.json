@@ -3,6 +3,11 @@
   "version": "0.2.0",
   "type": "module",
   "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hughstephens/homepage-kit.git",
+    "directory": "packages/kit"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",

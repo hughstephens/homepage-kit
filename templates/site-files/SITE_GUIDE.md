@@ -10,6 +10,7 @@ This guide is for Claude, looking after this website for its owner. Read it befo
 - Site-wide settings (name, menu, footer, colours, fonts) are in `content/site.yaml`.
 - Images go in `public/images/` and are used as `/images/<name>`. `public/theme.css`, if present, restyles anything the theme colours cannot.
 - Redirects for old addresses are in `content/redirects.yaml`.
+- A brand kit is a `brand/` folder the owner made in Claude Design, with the words, colours, fonts, logo and page outlines for the first version of the site. When the owner gives you one, read `BRAND_KIT_BUILD.md` and follow it. Afterwards `brand/brand.md` holds the owner's voice: read it before you write words for the site.
 - The code that turns content into pages comes from the kit, which updates itself. Do not change files in `src/` or `scripts/` unless the owner asks for something the content cannot do.
 
 ## Making a change

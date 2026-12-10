@@ -1,0 +1,18 @@
+title: About Wren
+description: Wren Marlow has made stoneware in Castlemaine since 2014 and has taught wheel classes since 2019.
+sections:
+  - type: image_text
+    heading: About Wren
+    body: |
+      I started throwing pots at a night class in 2009 and did not stop. I have worked from the shed behind my house in Castlemaine since 2014.
+
+      I use stoneware clay from Bendigo and mix my own glazes. Everything is fired in an electric kiln that runs on the solar panels on the shed roof.
+    image:
+      src: /images/studio-shelves.svg
+      alt: Three shelves of mugs, bowls and vases drying in the studio
+  - type: text
+    heading: Get in touch
+    body: |
+      Email [hello@marlowclay.example](mailto:hello@marlowclay.example) about classes, orders or a visit to the studio.
+
+      I am at the Wesley Hill market most Saturdays from 9 am to 1 pm.

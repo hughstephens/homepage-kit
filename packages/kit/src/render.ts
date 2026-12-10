@@ -79,6 +79,7 @@ a{color:var(--accent)}img{max-width:100%;height:auto;display:block;border-radius
 .wrap{max-width:68rem;margin:0 auto;padding:0 1.25rem}
 header.site{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;justify-content:space-between;padding:1.25rem 0}
 header.site a.name{font-family:var(--font-heading);font-weight:700;font-size:1.2rem;color:var(--text);text-decoration:none}
+header.site a.name img{height:2.75rem;width:auto;border-radius:0}
 nav ul{display:flex;flex-wrap:wrap;gap:1.25rem;list-style:none;margin:0;padding:0}
 nav a{color:var(--text);text-decoration:none;font-family:var(--font-heading);font-size:1rem}
 nav a[aria-current]{color:var(--accent);text-decoration:underline;text-underline-offset:.3em}
@@ -92,7 +93,7 @@ main section:first-child{border-top:0}
 .gallery .grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr))}
 figure{margin:0}figcaption{font-size:.95rem;margin-top:.4rem}
 blockquote{margin:0;font-size:1.5rem;line-height:1.4;font-style:italic}
-.button{display:inline-block;background:var(--accent);color:var(--bg);padding:.7rem 1.3rem;border-radius:999px;text-decoration:none;font-family:var(--font-heading);font-weight:600}
+.button{display:inline-block;background:var(--accent);color:var(--button-text);padding:.7rem 1.3rem;border-radius:999px;text-decoration:none;font-family:var(--font-heading);font-weight:600}
 .muted{opacity:.7;font-size:.95rem}
 .posts{list-style:none;padding:0}.posts li{margin:0 0 1.5rem}.posts a{font-family:var(--font-heading);font-size:1.25rem;font-weight:600}
 .posts p{margin:.3rem 0 0}.tags{display:flex;gap:.5rem;flex-wrap:wrap;list-style:none;padding:0}
@@ -100,6 +101,21 @@ footer.site{padding:2.5rem 0;font-size:.95rem;border-top:1px solid color-mix(in 
 .preview-banner{background:#ffe58a;color:#1d1c1a;text-align:center;padding:.4rem;font:600 .9rem system-ui,sans-serif}
 :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}`;
+
+/** Font stylesheets, with an early connection to each font server so text paints sooner. */
+function fontLinks(fonts: string[]) {
+  const origins = new Set<string>();
+  for (const f of fonts) {
+    if (!/^https?:/i.test(f)) continue;
+    const origin = new URL(f).origin;
+    origins.add(origin);
+    if (origin === "https://fonts.googleapis.com") origins.add("https://fonts.gstatic.com");
+  }
+  return [
+    ...[...origins].map((o) => `<link rel="preconnect" href="${esc(o)}" crossorigin>`),
+    ...fonts.map((f) => `<link rel="stylesheet" href="${esc(f)}">`),
+  ].join("\n");
+}
 
 export function layout(
   content: SiteContent,
@@ -119,13 +135,14 @@ export function layout(
 ${headTags(content, opts.path, opts.seo)}
 ${(opts.jsonLd ?? []).map((j) => `<script type="application/ld+json">${JSON.stringify(j).replace(/</g, "\\u003c")}</script>`).join("\n")}
 <link rel="icon" href="/favicon.svg">
+${fontLinks(t.fonts)}
 <link rel="alternate" type="application/rss+xml" title="${esc(site.name)}" href="/rss.xml">
-<style>:root{--bg:${t.background};--text:${t.text};--accent:${t.accent};--font-body:${t.font_body};--font-heading:${t.font_heading}}
+<style>:root{--bg:${t.background};--text:${t.text};--accent:${t.accent};--font-body:${t.font_body};--font-heading:${t.font_heading};--button-text:${t.button_text ?? t.background}}
 ${BASE_CSS}</style>
 ${content.themeCss ? '<link rel="stylesheet" href="/theme.css">' : ""}
 </head><body>
 ${content.preview ? '<div class="preview-banner">Preview: not live yet</div>' : ""}
-<div class="wrap"><header class="site"><a class="name" href="/">${esc(site.name)}</a>${nav ? `<nav aria-label="Main"><ul>${nav}</ul></nav>` : ""}</header>
+<div class="wrap"><header class="site"><a class="name" href="/">${site.logo ? img(site.logo.src, site.logo.alt, true) : esc(site.name)}</a>${nav ? `<nav aria-label="Main"><ul>${nav}</ul></nav>` : ""}</header>
 <main>${opts.body}</main>
 <footer class="site">${md(site.footer)}</footer></div>
 </body></html>`;
@@ -139,7 +156,7 @@ export function renderPost(content: SiteContent, post: Post) {
   return `<article><section>
 <h1>${esc(post.title)}</h1>
 <p class="muted"><time datetime="${post.date.slice(0, 10)}">${formatDate(post.date, content.site.language)}</time>${post.draft ? " · draft" : ""}</p>
-${post.image ? img(post.image, "", true) : ""}
+${post.image ? img(post.image, post.image_alt ?? "", true) : ""}
 ${post.html}
 ${post.tags.length ? `<ul class="tags">${post.tags.map((t) => `<li><a href="/blog/tag/${encodeURIComponent(t)}">#${esc(t)}</a></li>`).join("")}</ul>` : ""}
 </section></article>`;

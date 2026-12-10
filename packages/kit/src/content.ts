@@ -8,6 +8,7 @@ import {
   PostMeta,
   type Redirect,
   Redirects,
+  type Section,
   SiteConfig,
   type SiteContent,
 } from "./schema";
@@ -78,21 +79,58 @@ function redirectLoops(redirects: Redirect[], siteUrl: string) {
   return loops;
 }
 
+function sectionFiles(s: Section) {
+  switch (s.type) {
+    case "hero":
+      return s.image ? [s.image.src] : [];
+    case "image_text":
+      return [s.image.src];
+    case "gallery":
+      return s.images.map((i) => i.src);
+    default:
+      return [];
+  }
+}
+
+/** Site paths (not web addresses) that name a file, which must then exist under public/. */
+function missingFiles(file: string, refs: (string | undefined)[], publicFiles: Set<string>) {
+  return refs
+    .filter((r): r is string => !!r && r.startsWith("/"))
+    .filter((r) => {
+      const path = r.split(/[?#]/)[0]!;
+      try {
+        return !publicFiles.has(decodeURIComponent(path));
+      } catch {
+        return !publicFiles.has(path);
+      }
+    })
+    .map(
+      (r) =>
+        `${file}: ${r} is not in public/. Add the file at public${r.split(/[?#]/)[0]} or fix the path`,
+    );
+}
+
 /**
  * Turn the repo's content files into what the site serves. `files` maps repo paths
  * (content/site.yaml, content/pages/about.yaml, content/posts/hello.md,
  * content/redirects.yaml) to their text. Drafts are kept only when includeDrafts is set.
+ * With publicFiles (paths such as /images/a.jpg), every site path an image, logo or font
+ * stylesheet names must be one of them.
  */
 export function loadContent(
   files: Map<string, string>,
-  opts: { includeDrafts: boolean; themeCss: boolean },
+  opts: { includeDrafts: boolean; themeCss: boolean; publicFiles?: Set<string> },
 ): SiteContent {
   const problems: string[] = [];
+  const checkFiles = (file: string, refs: (string | undefined)[]) => {
+    if (opts.publicFiles) problems.push(...missingFiles(file, refs, opts.publicFiles));
+  };
 
   const siteText = files.get(SITE_FILE);
   if (siteText === undefined) problems.push(`${SITE_FILE}: missing`);
   const site =
     siteText === undefined ? undefined : parse(SiteConfig, SITE_FILE, siteText, problems);
+  if (site) checkFiles(SITE_FILE, [site.image, site.logo?.src, ...site.theme.fonts]);
 
   const pages: PageEntry[] = [];
   const pageFiles = new Map<string, string>();
@@ -115,7 +153,10 @@ export function loadContent(
       }
       pageFiles.set(slug, file);
       const page = parse(Page, file, text, problems);
-      if (page) pages.push({ ...page, slug });
+      if (page) {
+        pages.push({ ...page, slug });
+        checkFiles(file, [page.image, ...page.sections.flatMap(sectionFiles)]);
+      }
     } else if (postSlug !== undefined) {
       if (!SLUG.test(postSlug)) {
         problems.push(`${file}: post file names use lowercase words joined by dashes`);
@@ -127,8 +168,12 @@ export function loadContent(
         continue;
       }
       const meta = parse(PostMeta, file, fm.head, problems);
-      if (meta && (!meta.draft || opts.includeDrafts))
+      if (meta?.image && !meta.image_alt)
+        problems.push(`${file}: image_alt: missing (say what the image shows)`);
+      if (meta && (!meta.draft || opts.includeDrafts)) {
         posts.push({ ...meta, slug: postSlug, html: markdown(fm.body) });
+        checkFiles(file, [meta.image]);
+      }
     } else {
       problems.push(
         `${file}: not a file the site uses. Pages are content/pages/<name>.yaml and posts are content/posts/<name>.md`,

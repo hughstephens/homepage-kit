@@ -25,12 +25,9 @@ const fileRef = (what: string) =>
     )
     .describe(what);
 /** A value placed inside the page's stylesheet. */
-const cssValue = (fallback: string, what: string) =>
-  z
-    .string()
-    .regex(/^(?!.*\/\*)(?!.*\*\/)[^<>{};\\]*$/, "use a plain colour or a list of fonts")
-    .default(fallback)
-    .describe(what);
+const css = () =>
+  z.string().regex(/^(?!.*\/\*)(?!.*\*\/)[^<>{};\\]*$/, "use a plain colour or a list of fonts");
+const cssValue = (fallback: string, what: string) => css().default(fallback).describe(what);
 
 const link = z
   .strictObject({
@@ -126,6 +123,9 @@ export const PostMeta = z.strictObject({
     .regex(/^\d{4}-\d{2}-\d{2}$/, "use a date such as 2026-12-09")
     .refine((d) => !Number.isNaN(Date.parse(d)), "is not a real date")
     .describe("Publication date, such as 2026-12-09"),
+  image_alt: text(
+    "What the post's image shows, for people who cannot see it. Needed when image is set",
+  ).optional(),
   tags: z.array(Tag).default([]).describe("Topics, such as [garden, recipes]"),
   draft: z
     .boolean()
@@ -151,6 +151,10 @@ export const SiteConfig = z.strictObject({
     .describe("Language code, such as en or en-AU"),
   author: text("Whose site this is, for blog posts and structured data"),
   image: fileRef("Default share image path").optional(),
+  logo: image
+    .extend({ alt: text("The name the logo spells or stands for, usually the site's name") })
+    .optional()
+    .describe("A logo shown in the header in place of the site's name. SVG works best"),
   nav: z
     .array(z.strictObject({ label: text("Menu text"), href: href("Page path") }))
     .default([])
@@ -169,6 +173,15 @@ export const SiteConfig = z.strictObject({
       accent: cssValue("#2f5d50", "Links and buttons colour"),
       font_body: cssValue("Georgia, 'Times New Roman', serif", "Font for body text"),
       font_heading: cssValue("system-ui, -apple-system, sans-serif", "Font for headings"),
+      button_text: css()
+        .optional()
+        .describe("Text colour on buttons. Defaults to the background colour"),
+      fonts: z
+        .array(fileRef("A stylesheet that loads fonts, such as a Google Fonts link"))
+        .default([])
+        .describe(
+          "Stylesheets that load web fonts named in font_body and font_heading, such as https://fonts.googleapis.com/css2?family=Lora&display=swap",
+        ),
     })
     .prefault({})
     .describe("Colours and fonts. A theme.css file in public/ can restyle anything else"),

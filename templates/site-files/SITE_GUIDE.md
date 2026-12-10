@@ -41,6 +41,9 @@ This part is generated from the kit's content rules. A build fails with a clear 
 - `language` (string, optional, default "en"): Language code, such as en or en-AU
 - `author` (string, required): Whose site this is, for blog posts and structured data
 - `image` (string, optional): Default share image path
+- `logo` (group, optional): A logo shown in the header in place of the site's name. SVG works best
+  - `src` (string, required): Image path under public/, such as /images/garden.jpg, or a full web address
+  - `alt` (string, required): The name the logo spells or stands for, usually the site's name
 - `nav` (list, optional): The menu links
   - `label` (string, required): Menu text
   - `href` (string, required): Page path
@@ -54,6 +57,8 @@ This part is generated from the kit's content rules. A build fails with a clear 
   - `accent` (string, optional, default "#2f5d50"): Links and buttons colour
   - `font_body` (string, optional, default "Georgia, 'Times New Roman', serif"): Font for body text
   - `font_heading` (string, optional, default "system-ui, -apple-system, sans-serif"): Font for headings
+  - `button_text` (string, optional): Text colour on buttons. Defaults to the background colour
+  - `fonts` (list, optional): Stylesheets that load web fonts named in font_body and font_heading, such as https://fonts.googleapis.com/css2?family=Lora&display=swap
 
 ### `content/pages/<name>.yaml`
 
@@ -74,6 +79,7 @@ One file per blog post, served at `/blog/<name>`. The top of the file is a block
 - `description` (string, optional): One or two sentences for search results and link previews
 - `image` (string, optional): A share image for link previews, such as /images/share.jpg
 - `date` (string, required): Publication date, such as 2026-12-09
+- `image_alt` (string, optional): What the post's image shows, for people who cannot see it. Needed when image is set
 - `tags` (list, optional): Topics, such as [garden, recipes]
 - `draft` (boolean, optional, default false): True keeps the post out of the live site; it still shows in previews
 
